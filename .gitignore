@@ -1,0 +1,8 @@
+target/
+results/
+.idea/
+.settings/
+.project
+.classpath
+*.iml
+Devir.md
