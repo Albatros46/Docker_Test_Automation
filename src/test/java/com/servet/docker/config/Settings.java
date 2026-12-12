@@ -1,0 +1,32 @@
+package com.servet.docker.config;
+
+import java.util.Optional;
+
+public final class Settings {
+    private Settings() {}
+
+    public static String apiBaseUrl() {
+        return getProperty("API_BASE_URL", "https://restful-booker.herokuapp.com");
+    }
+
+    public static String uiBaseUrl() {
+        return getProperty("UI_BASE_URL", "https://www.saucedemo.com");
+    }
+
+    public static Optional<String> seleniumUrl() {
+        String url = getProperty("SELENIUM_URL", "");
+        return url.isBlank() ? Optional.empty() : Optional.of(url);
+    }
+
+    public static boolean headless() {
+        return Boolean.parseBoolean(getProperty("HEADLESS", "true"));
+    }
+
+    private static String getProperty(String key, String defaultValue) {
+        String envValue = System.getenv(key);
+        if (envValue != null && !envValue.isBlank()) {
+            return envValue;
+        }
+        return System.getProperty(key, defaultValue);
+    }
+}
