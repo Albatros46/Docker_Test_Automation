@@ -1,3 +1,4 @@
+
 #!/usr/bin/env bash
 
 set -euo pipefail
@@ -7,7 +8,7 @@ IMAGE="docker-test-automation:local"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NETWORK_NAME="dta-net"
 SELENIUM_CONTAINER="dta-selenium"
-SELENIUM_IMAGE="selenium/standalone-chrome:4.52.0"
+SELENIUM_IMAGE="selenium/standalone-chrome:4.52.0@sha256:3fa985d1a73d1a3ae43c758d546b505b9d73e31ecaffd7a77725f19d1a70edec"
 
 API_EXIT_CODE=0
 UI_EXIT_CODE=0
@@ -71,7 +72,7 @@ if [[ "$SUITE" == "api" || "$SUITE" == "all" ]]; then
     # the container runs as a non-root user with another uid: let it write the reports
     chmod 777 "$API_RESULTS_PATH"
     
-    docker run --rm --network "$NETWORK_NAME" \
+    docker run --rm --network "$NETWORK_NAME" -v dta-m2:/home/tester/.m2 \
         -v "$API_RESULTS_PATH:/app/target/surefire-reports" \
         "$IMAGE" -Dgroups=api || API_EXIT_CODE=$?
 fi
@@ -83,7 +84,7 @@ if [[ "$SUITE" == "ui" || "$SUITE" == "all" ]]; then
     mkdir -p "$UI_RESULTS_PATH"
     chmod 777 "$UI_RESULTS_PATH"
     
-    docker run --rm --network "$NETWORK_NAME" \
+    docker run --rm --network "$NETWORK_NAME" -v dta-m2:/home/tester/.m2 \
         -e SELENIUM_URL=http://dta-selenium:4444 \
         -v "$UI_RESULTS_PATH:/app/target/surefire-reports" \
         "$IMAGE" -Dgroups=ui || UI_EXIT_CODE=$?

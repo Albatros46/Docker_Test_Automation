@@ -1,3 +1,4 @@
+
 [CmdletBinding()]
 param(
     [Parameter()]
@@ -14,7 +15,7 @@ $ErrorActionPreference = 'Continue'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $networkName = 'dta-net'
 $seleniumContainer = 'dta-selenium'
-$seleniumImage = 'selenium/standalone-chrome:4.52.0'
+$seleniumImage = 'selenium/standalone-chrome:4.52.0@sha256:3fa985d1a73d1a3ae43c758d546b505b9d73e31ecaffd7a77725f19d1a70edec'
 
 $apiExitCode = 0
 $uiExitCode = 0
@@ -74,7 +75,7 @@ try {
         $apiResultsPath = Join-Path $repoRoot "results\api"
         New-Item -ItemType Directory -Force -Path $apiResultsPath | Out-Null
         
-        docker run --rm --network $networkName `
+        docker run --rm --network $networkName -v dta-m2:/home/tester/.m2 `
             -v "${apiResultsPath}:/app/target/surefire-reports" `
             $Image -Dgroups=api
         $apiExitCode = $LASTEXITCODE
@@ -86,7 +87,7 @@ try {
         $uiResultsPath = Join-Path $repoRoot "results\ui"
         New-Item -ItemType Directory -Force -Path $uiResultsPath | Out-Null
         
-        docker run --rm --network $networkName `
+        docker run --rm --network $networkName -v dta-m2:/home/tester/.m2 `
             -e SELENIUM_URL=http://dta-selenium:4444 `
             -v "${uiResultsPath}:/app/target/surefire-reports" `
             $Image -Dgroups=ui
