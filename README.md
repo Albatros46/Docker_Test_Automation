@@ -86,7 +86,7 @@ User-defined Docker network `dta-net`. Test container refers to Chrome container
 
 ## Dockerfile decisions
 
-- Pinned base image: `maven:3.9.16-eclipse-temurin-21` by tag and digest (no latest).
+- Pinned base image: `maven:3.10.3-eclipse-temurin-21` by tag and digest (no latest).
 - Since week 30 no dependencies are downloaded into the image; Maven resolves them at run time into the volume `dta-m2` (see Image quality).
 - Sources copied afterwards.
 - Runs as non-root user `tester`, set as numeric `USER 1001:1001`.
@@ -131,15 +131,19 @@ hadolint failed the first run with DL3066 (USER with a name instead of a numeric
 The first Trivy scan of the week-29 image found 52 findings, including 21 HIGH in Ubuntu packages and 30 HIGH and 1 CRITICAL in Java libraries. 29 of the 31 Java findings came from Maven plugin libraries that `dependency:go-offline` had put into the image (for example maven-core 3.2.5, jetty 9.4, jsoup 1.10.2), 2 from Maven's own libraries; none came from the test dependencies.
 
 ### Fixes and trade-offs
-To address the issues:
-- Updated the base image to Maven 3.9.16.
-- Upgraded Ubuntu packages during the build for security fixes.
-- Avoided downloading dependencies into the image, resolving them at runtime into the named volume `dta-m2`.
-
-These fixes reduced the number of findings to 1. The trade-off is that the first test run with an empty cache volume takes 134 seconds, while subsequent runs take 35 seconds. The image size increased slightly from 1.01 GB to 1.06 GB due to the upgraded Ubuntu packages. The volume `dta-m2` is about 61 MB and owned by uid 1001.
+- Base image upgraded to Maven 3.10.3 with Ubuntu 26.04, pinned by digest.
+- apt-get upgrade during the build applies Ubuntu security fixes released after the base image.
+- /usr/bin/pebble is removed. It is a Go service manager that the Ubuntu 26.04 base layer ships outside any apt package, so apt cannot update it; it had 6 HIGH findings in its Go standard library and the tests never use it.
+- No dependency download into the image: Maven resolves dependencies at run time into the named volume dta-m2 (about 61 MB, owned by uid 1001).
+- Result: 0 fixable HIGH or CRITICAL findings (from 52).
+- Trade-off: with an empty cache volume the first test run takes 144 s, the next runs 35 s.
+- The image did not get smaller: 1.01 GB in week 29, 1.09 GB now, because the upgraded Ubuntu packages are an extra layer.
 
 ### Accepted risk
-The remaining finding is accepted in `.trivyignore.yaml` due to the CVE-2026-102554 in guava 33.6.0 inside Maven 3.9.16. The entry includes a reason and an expiry date (2027-03-31). An expired entry will fail the scan again.
+- None at the moment. .trivyignore.yaml holds an empty list.
+- On the way there, with Maven 3.9.16, one finding was left (CVE-2026-102554 in guava 33.6.0 inside Maven itself). It was accepted with a reason and an expiry date.
+- Minutes after Dependabot was added it opened a pull request for Maven 3.10. I had only searched the 3.9 tags. Maven 3.10.3 ships guava 33.8.0 without that finding, so the base image was upgraded and the entry was removed.
+- The file stays so that any future accepted finding is a reviewed change with a reason and an expiry date; an expired entry fails the scan again.
 
 ### Control runs
 
