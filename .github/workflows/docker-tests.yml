@@ -1,3 +1,4 @@
+
 name: docker-tests
 
 on:
@@ -36,5 +37,25 @@ jobs:
         with:
           name: test-results
           path: results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  image-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      
+      - name: Lint the Dockerfile and scan the image
+        run: bash scripts/scan-image.sh
+      
+      - name: Upload scan report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scan-report
+          path: results/scan
           if-no-files-found: ignore
           retention-days: 14
