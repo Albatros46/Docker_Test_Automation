@@ -18,11 +18,15 @@ Week 29 of a 52-week QA automation roadmap. First week of the DevOps phase: Dock
 ```
 Dockerfile
 .dockerignore
+.trivyignore.yaml
 pom.xml
 scripts/
   run-tests.ps1
   run-tests.sh
+  scan-image.ps1
+  scan-image.sh
 .github/
+  dependabot.yml
   workflows/
     docker-tests.yml
 src/test/java/com/servet/docker/
@@ -78,14 +82,14 @@ Environment variable takes precedence, then -D system property, then default.
 
 ## How the two containers talk
 
-User-defined Docker network `dta-net`. Test container refers to Chrome container by name: `SELENIUM_URL=http://dta-selenium:4444`. Chrome container uses `selenium/standalone-chrome:4.52.0` with `--shm-size=2g`. Its port is published only on 127.0.0.1. Scripts wait until http://localhost:4444/status reports ready.
+User-defined Docker network `dta-net`. Test container refers to Chrome container by name: `SELENIUM_URL=http://dta-selenium:4444`. Chrome container uses `selenium/standalone-chrome:4.52.0` (pinned by digest) with `--shm-size=2g`. Its port is published only on 127.0.0.1. Scripts wait until http://localhost:4444/status reports ready.
 
 ## Dockerfile decisions
 
-- Pinned base image tag: `maven:3.9.11-eclipse-temurin-21` (no latest).
-- pom.xml copied first, then `mvn dependency:go-offline` so dependency layer is cached and only changes when pom.xml changes.
+- Pinned base image: `maven:3.9.16-eclipse-temurin-21` by tag and digest (no latest).
+- Since week 30 no dependencies are downloaded into the image; Maven resolves them at run time into the volume `dta-m2` (see Image quality).
 - Sources copied afterwards.
-- Runs as non-root user `tester` (uid 1001).
+- Runs as non-root user `tester`, set as numeric `USER 1001:1001`.
 - .dockerignore keeps target, .git and IDE files out of the build context.
 - target/surefire-reports pre-created as tester so a mounted reports folder does not make target root-owned.
 
@@ -108,9 +112,41 @@ CI results are shown by the badge above.
 2. REST Assured cannot serialize a Map body without a JSON library. Jackson added.
 3. An empty environment variable must fall back to the default, otherwise HEADLESS="" became false.
 
-## Next
+## Image quality (week 30)
 
-Week 30/31: Docker Compose and Selenium Grid build on this network setup.
+### Pinning
+Base images are pinned by tag AND digest, ensuring that a moved tag does not change what is built. Dependabot proposes updates weekly for Docker, Maven, and GitHub Actions. OCI labels title, description, source, url, version, revision (git commit) and created (UTC) are set; url and version override misleading values inherited from the base image.
+
+### Lint and scan
+The `scripts/scan-image.sh` and `scripts/scan-image.ps1` scripts perform the following:
+1. Lint the Dockerfile with hadolint.
+2. Build the image with the revision and created labels.
+3. Scan the image for fixable HIGH and CRITICAL vulnerabilities using Trivy (timeout 15 minutes).
+
+Exit code 0 = clean, 1 = vulnerabilities found, 2 = Trivy did not produce a report (a scan error, not a finding). CI runs the same script in the job `image-quality` and uploads the report as `scan-report`.
+
+hadolint failed the first run with DL3066 (USER with a name instead of a numeric uid); now `USER 1001:1001`.
+
+### What the first scan found
+The first Trivy scan of the week-29 image found 52 findings, including 21 HIGH in Ubuntu packages and 30 HIGH and 1 CRITICAL in Java libraries. 29 of the 31 Java findings came from Maven plugin libraries that `dependency:go-offline` had put into the image (for example maven-core 3.2.5, jetty 9.4, jsoup 1.10.2), 2 from Maven's own libraries; none came from the test dependencies.
+
+### Fixes and trade-offs
+To address the issues:
+- Updated the base image to Maven 3.9.16.
+- Upgraded Ubuntu packages during the build for security fixes.
+- Avoided downloading dependencies into the image, resolving them at runtime into the named volume `dta-m2`.
+
+These fixes reduced the number of findings to 1. The trade-off is that the first test run with an empty cache volume takes 134 seconds, while subsequent runs take 35 seconds. The image size increased slightly from 1.01 GB to 1.06 GB due to the upgraded Ubuntu packages. The volume `dta-m2` is about 61 MB and owned by uid 1001.
+
+### Accepted risk
+The remaining finding is accepted in `.trivyignore.yaml` due to the CVE-2026-102554 in guava 33.6.0 inside Maven 3.9.16. The entry includes a reason and an expiry date (2027-03-31). An expired entry will fail the scan again.
+
+### Control runs
+
+hadolint failed on DL3066; Trivy exited 1 on the unfixed image; with a wrong API_BASE_URL both API tests fail and the container exits 1.
+
+## Next
+Week 31: Docker Compose and Selenium Grid build on this network setup and on the pinned, scanned image.
 
 ## Test targets
 
