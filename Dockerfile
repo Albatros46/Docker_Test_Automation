@@ -1,6 +1,6 @@
 ARG REVISION=unknown
 ARG CREATED=unknown
-FROM maven:3.9.16-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320
+FROM maven:3.10.3-eclipse-temurin-21@sha256:f730a52ec8fe6a7d1de467e7e06f5dc002691ef6c631ef6b7fb166f56b6e1ba2
 ARG REVISION
 ARG CREATED
 LABEL org.opencontainers.image.title="docker-test-automation" \
@@ -12,6 +12,8 @@ LABEL org.opencontainers.image.title="docker-test-automation" \
       org.opencontainers.image.created=$CREATED
 # Apply OS security fixes
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+# Remove pebble: an unpackaged Go service manager from the Ubuntu 26.04 base layer that apt cannot update and the tests never use
+RUN rm -f /usr/bin/pebble
 # Set working directory
 WORKDIR /app
 # Create non-root user and Maven cache folder
