@@ -19,8 +19,11 @@ Week 29 of a 52-week QA automation roadmap. First week of the DevOps phase: Dock
 Dockerfile
 .dockerignore
 .trivyignore.yaml
+compose.yaml
 pom.xml
 scripts/
+  run-grid.ps1
+  run-grid.sh
   run-tests.ps1
   run-tests.sh
   scan-image.ps1
@@ -77,6 +80,7 @@ docker run --rm docker-test-automation:local -Dgroups=api
 | UI_BASE_URL | https://www.saucedemo.com | Base URL for UI tests |
 | SELENIUM_URL | (empty) | Remote WebDriver URL; empty means local ChromeDriver |
 | HEADLESS | true | Run Chrome headless |
+| BROWSER | chrome | Browser for the UI tests: chrome or firefox; anything else fails with "Unsupported BROWSER" |
 
 Environment variable takes precedence, then -D system property, then default.
 
@@ -149,8 +153,40 @@ The first Trivy scan of the week-29 image found 52 findings, including 21 HIGH i
 
 hadolint failed on DL3066; Trivy exited 1 on the unfixed image; with a wrong API_BASE_URL both API tests fail and the container exits 1.
 
+## Grid and Compose (week 31)
+
+The Compose file `compose.yaml` starts `selenium-hub` (Selenium Grid hub 4.52.0), `chrome` and `firefox` (node images 4.52.0). The tests run in a separate `tests` container that talks to the hub on the Docker network. Only the hub port is published, on 127.0.0.1:4444; the nodes and the tests publish no ports. Every external image is pinned by digest; the tests image is built from the pinned Dockerfile base. The Maven cache is still the named volume `dta-m2` and `docker compose down` never removes it (no `-v`).
+
+| Service | Image | Published port | Role |
+|---------|-------|----------------|------|
+| selenium-hub | selenium/hub:4.52.0 (pinned by digest) | 127.0.0.1:4444 | Grid hub |
+| chrome | selenium/node-chrome:4.52.0 (pinned by digest) | none | Chrome node, 2 sessions |
+| firefox | selenium/node-firefox:4.52.0 (pinned by digest) | none | Firefox node, 2 sessions |
+| tests | built from the Dockerfile | none | Runs the Maven tests with `SELENIUM_URL=http://selenium-hub:4444` |
+
+How to run:
+- On Windows: `scripts/run-grid.ps1`
+- On Linux, macOS, and CI: `bash scripts/run-grid.sh`
+
+The script deletes old results, builds the tests image, starts the Grid, waits up to 90 seconds until Chrome and Firefox have a slot, runs the UI suite on Chrome, the UI suite on Firefox (both with `-Dparallel=methods -DthreadCount=2`), and the API suite once. Then, it runs `docker compose down`. Results go to `results/chrome`, `results/firefox`, and `results/api`. The exit code is 1 if any suite fails.
+
+Measured in this run:
+- The bash script run took 121 seconds in total (UI Chrome 22 seconds, UI Firefox 28 seconds, API 19 seconds), exit 0, 2 of 2 tests green in each suite.
+- The PowerShell script run took 89 seconds in total (UI Chrome 17 seconds, UI Firefox 22 seconds, API 19 seconds), exit 0.
+- Chrome UI suite with the Grid already up, one run each: `-DthreadCount=1` took 21 seconds, `-DthreadCount=2` took 14 seconds, both 2 of 2 green. These are single runs that include container start-up, so they show only a small difference, not a reliable speed-up.
+
+### Control runs
+- **BROWSER=edge:** The test run stops with "Unsupported BROWSER: edge, use chrome or firefox" and exits 1.
+- **Firefox node stopped:** The Firefox UI run fails after 73 seconds with a `SessionNotCreatedException` (session request timeout 60 seconds) and exits 1.
+- **USER tester in a scratch copy of the Dockerfile:** The lint step prints "[1/3] FAIL lint" (hadolint DL3066) and the script exits 1.
+
+### What Grid does not solve
+- The Grid does not make a single test faster (the measured difference above is small and single-run).
+- It does not replace the standalone scripts (scripts/run-tests.*), which stay unchanged.
+- The test data and the live sites saucedemo.com and restful-booker are still outside our control, so a site outage fails the run the same way as before.
+
 ## Next
-Week 31: Docker Compose and Selenium Grid build on this network setup and on the pinned, scanned image.
+Week 32: GitHub Actions in depth: matrix builds, caching and reports.
 
 ## Test targets
 
