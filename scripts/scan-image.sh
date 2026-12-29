@@ -14,7 +14,8 @@ mkdir -p "$REPO_ROOT/results/scan"
 # the image archive is large: remove it however the script ends
 trap 'rm -f "$REPO_ROOT/results/scan/image.tar"' EXIT
 # Trivy reads a saved archive, so the Docker socket is not mounted into the scanner
-docker save -o "$REPO_ROOT/results/scan/image.tar" "$IMAGE" || exit 2
+rm -f "$REPO_ROOT/results/scan/trivy.txt"
+docker save -o "$REPO_ROOT/results/scan/image.tar" "$IMAGE" || { echo "[3/3] FAIL scan: docker save failed"; exit 2; }
 # Git Bash on Windows would rewrite container paths such as /work/... into C:/Program Files/Git/...,
 # so the Trivy call runs with MSYS_NO_PATHCONV=1 and the host paths are given in Windows form (cygpath is absent on Linux CI)
 to_host_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }

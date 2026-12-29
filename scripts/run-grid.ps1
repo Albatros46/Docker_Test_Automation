@@ -57,7 +57,7 @@ try {
     foreach ($dir in @('api', 'chrome', 'firefox')) {
         $path = Join-Path 'results' $dir
         if (Test-Path -LiteralPath $path) {
-            Remove-Item -LiteralPath $path -Recurse -Force
+            Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop
         }
         New-Item -ItemType Directory -Force -Path $path | Out-Null
     }

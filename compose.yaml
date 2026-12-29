@@ -1,6 +1,6 @@
 services:
   selenium-hub:
-    image: selenium/hub@sha256:454867753dae49cdaeaccc398bc648e9817ba29178b459cf004bd84fb60d6e93
+    image: selenium/hub:4.52.0@sha256:454867753dae49cdaeaccc398bc648e9817ba29178b459cf004bd84fb60d6e93
     ports:
       - "127.0.0.1:4444:4444"
     environment:
@@ -13,7 +13,7 @@ services:
       start_period: 10s
 
   chrome:
-    image: selenium/node-chrome@sha256:faf10f796364a535fdb4e5aa5101c9300482788ccc0935258fc76f92f21b4196
+    image: selenium/node-chrome:4.52.0@sha256:faf10f796364a535fdb4e5aa5101c9300482788ccc0935258fc76f92f21b4196
     shm_size: 2gb
     depends_on:
       selenium-hub:
@@ -26,7 +26,7 @@ services:
       SE_NODE_OVERRIDE_MAX_SESSIONS: "true"
 
   firefox:
-    image: selenium/node-firefox@sha256:78ff2af4e0a66bb253d7a49c365937b50dae3a4211534d3fa4db6d66e19b6f22
+    image: selenium/node-firefox:4.52.0@sha256:78ff2af4e0a66bb253d7a49c365937b50dae3a4211534d3fa4db6d66e19b6f22
     shm_size: 2gb
     depends_on:
       selenium-hub:

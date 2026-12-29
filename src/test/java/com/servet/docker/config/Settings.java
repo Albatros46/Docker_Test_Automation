@@ -1,5 +1,6 @@
 package com.servet.docker.config;
 
+import java.util.Locale;
 import java.util.Optional;
 
 public final class Settings {
@@ -24,7 +25,7 @@ public final class Settings {
 
     public static String browser() {
         String value = getProperty("BROWSER", "chrome");
-        value = value.trim().toLowerCase();
+        value = value.trim().toLowerCase(Locale.ROOT);
         if ("chrome".equals(value) || "firefox".equals(value)) {
             return value;
         } else {

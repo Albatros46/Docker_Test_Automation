@@ -17,6 +17,7 @@ $ScanDir = Join-Path $RepoRoot 'results\scan'
 New-Item -ItemType Directory -Force -Path $ScanDir | Out-Null
 # Trivy reads a saved archive, so the Docker socket is not mounted into the scanner
 $ImageTar = Join-Path $ScanDir 'image.tar'
+Remove-Item -LiteralPath (Join-Path $ScanDir 'trivy.txt') -Force -ErrorAction SilentlyContinue
 docker save -o $ImageTar $Image
 if ($LASTEXITCODE -ne 0) { Write-Output '[3/3] FAIL scan: docker save failed'; exit 2 }
 docker run --rm -v "${ScanDir}:/out" -v "${IgnoreFile}:/work/.trivyignore.yaml:ro" -v trivy-cache:/root/.cache/ aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --input /out/image.tar --timeout 15m --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /work/.trivyignore.yaml --exit-code 1 --format table --output /out/trivy.txt

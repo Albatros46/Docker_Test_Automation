@@ -18,7 +18,7 @@ cleanup() {
 trap cleanup EXIT
 
 grid_has_both_browsers() {
-    curl -s "$GRID_STATUS_URL" \
+    curl -s --max-time 5 "$GRID_STATUS_URL" \
         | jq -e '[.value.nodes[].slots[].stereotype.browserName] | (index("chrome") != null) and (index("firefox") != null)' \
         >/dev/null 2>&1
 }
