@@ -16,47 +16,54 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Test(groups = "ui")
 public class SauceDemoLoginTest {
 
-    private WebDriver driver;
-    private WebDriverWait wait;
+    private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();
+    private static final ThreadLocal<WebDriverWait> WAIT = new ThreadLocal<>();
 
     @BeforeMethod
     public void setup() {
-        driver = DriverFactory.createDriver();
-        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        WebDriver d = DriverFactory.createDriver();
+        DRIVER.set(d);
+        WAIT.set(new WebDriverWait(d, Duration.ofSeconds(10)));
     }
 
     @AfterMethod(alwaysRun = true)
     public void teardown() {
-        if (driver != null) {
-            driver.quit();
+        WebDriver d = DRIVER.get();
+        if (d != null) {
+            try {
+                d.quit();
+            } finally {
+                DRIVER.remove();
+                WAIT.remove();
+            }
         }
     }
 
     @Test
     public void testSuccessfulLogin() {
-        driver.get(Settings.uiBaseUrl());
+        DRIVER.get().get(Settings.uiBaseUrl());
 
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("#user-name"))).sendKeys("standard_user");
-        driver.findElement(By.cssSelector("#password")).sendKeys("secret_sauce");
-        driver.findElement(By.cssSelector("#login-button")).click();
+        WAIT.get().until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("#user-name"))).sendKeys("standard_user");
+        DRIVER.get().findElement(By.cssSelector("#password")).sendKeys("secret_sauce");
+        DRIVER.get().findElement(By.cssSelector("#login-button")).click();
 
-        wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector(".title")));
+        WAIT.get().until(ExpectedConditions.presenceOfElementLocated(By.cssSelector(".title")));
 
-        String title = driver.findElement(By.cssSelector(".title")).getText();
+        String title = DRIVER.get().findElement(By.cssSelector(".title")).getText();
         assertThat(title).isEqualTo("Products");
     }
 
     @Test
     public void testLockedOutUser() {
-        driver.get(Settings.uiBaseUrl());
+        DRIVER.get().get(Settings.uiBaseUrl());
 
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("#user-name"))).sendKeys("locked_out_user");
-        driver.findElement(By.cssSelector("#password")).sendKeys("secret_sauce");
-        driver.findElement(By.cssSelector("#login-button")).click();
+        WAIT.get().until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("#user-name"))).sendKeys("locked_out_user");
+        DRIVER.get().findElement(By.cssSelector("#password")).sendKeys("secret_sauce");
+        DRIVER.get().findElement(By.cssSelector("#login-button")).click();
 
-        wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("[data-test='error']")));
+        WAIT.get().until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("[data-test='error']")));
 
-        String errorText = driver.findElement(By.cssSelector("[data-test='error']")).getText();
+        String errorText = DRIVER.get().findElement(By.cssSelector("[data-test='error']")).getText();
         assertThat(errorText).containsIgnoringCase("locked out");
     }
 }

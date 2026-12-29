@@ -22,6 +22,16 @@ public final class Settings {
         return Boolean.parseBoolean(getProperty("HEADLESS", "true"));
     }
 
+    public static String browser() {
+        String value = getProperty("BROWSER", "chrome");
+        value = value.trim().toLowerCase();
+        if ("chrome".equals(value) || "firefox".equals(value)) {
+            return value;
+        } else {
+            throw new IllegalArgumentException("Unsupported BROWSER: " + value + ", use chrome or firefox");
+        }
+    }
+
     private static String getProperty(String key, String defaultValue) {
         String envValue = System.getenv(key);
         if (envValue != null && !envValue.isBlank()) {
