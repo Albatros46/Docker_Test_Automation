@@ -4,10 +4,10 @@ IMAGE=${1:-docker-test-automation:local}
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 code=0
 # Lint
-docker run --rm -i hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 < "$REPO_ROOT/Dockerfile" || exit 1
+docker run --rm -i hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 < "$REPO_ROOT/Dockerfile" || { echo "[1/3] FAIL lint"; exit 1; }
 echo "[1/3] OK lint"
 # Build
-docker build --build-arg REVISION="$(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)" --build-arg CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" -t "$IMAGE" "$REPO_ROOT" || exit 1
+docker build --build-arg REVISION="$(git -C "$REPO_ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)" --build-arg CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" -t "$IMAGE" "$REPO_ROOT" || { echo "[2/3] FAIL build"; exit 1; }
 echo "[2/3] OK build"
 # Scan
 mkdir -p "$REPO_ROOT/results/scan"
