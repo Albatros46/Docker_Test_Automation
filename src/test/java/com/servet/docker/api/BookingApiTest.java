@@ -1,5 +1,6 @@
 package com.servet.docker.api;
 
+import io.qameta.allure.restassured.AllureRestAssured;
 import com.servet.docker.config.Settings;
 import io.restassured.RestAssured;
 import io.restassured.config.HttpClientConfig;
@@ -17,6 +18,7 @@ public class BookingApiTest {
 
     @BeforeClass
     public void setup() {
+        RestAssured.filters(new AllureRestAssured());
         RestAssured.baseURI = Settings.apiBaseUrl();
         // a hung public host must fail the test, not stall the suite
         RestAssured.config = RestAssuredConfig.config().httpClient(HttpClientConfig.httpClientConfig()

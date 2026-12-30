@@ -79,9 +79,9 @@ run_suite() {
 }
 
 # 1. old reports go away (stale reports from earlier runs must not be mixed in)
-rm -rf results/api results/chrome results/firefox
-mkdir -p results/api results/chrome results/firefox
-chmod a+rwx results/api results/chrome results/firefox
+rm -rf results/api results/chrome results/firefox results/allure-api results/allure-chrome results/allure-firefox
+mkdir -p results/api results/chrome results/firefox results/allure-api results/allure-chrome results/allure-firefox
+chmod a+rwx results/api results/chrome results/firefox results/allure-api results/allure-chrome results/allure-firefox
 
 # 2. build the test image and start the Grid
 if [ "$SKIP_BUILD" != "1" ]; then

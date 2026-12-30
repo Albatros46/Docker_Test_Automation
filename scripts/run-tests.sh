@@ -68,13 +68,17 @@ fi
 if [[ "$SUITE" == "api" || "$SUITE" == "all" ]]; then
     echo "Running API tests..."
     API_RESULTS_PATH="$REPO_ROOT/results/api"
+    ALLURE_API_PATH="$REPO_ROOT/results/allure-api"
     mkdir -p "$API_RESULTS_PATH"
+    mkdir -p "$ALLURE_API_PATH"
     # the container runs as a non-root user with another uid: let it write the reports
     chmod 777 "$API_RESULTS_PATH"
+    chmod 777 "$ALLURE_API_PATH"
     
     docker run --rm --network "$NETWORK_NAME" -e API_BASE_URL \
         -v dta-m2:/home/tester/.m2 \
         -v "$API_RESULTS_PATH:/app/target/surefire-reports" \
+        -v "$ALLURE_API_PATH:/app/target/allure-results" \
         "$IMAGE" -Dgroups=api || API_EXIT_CODE=$?
 fi
 
@@ -82,12 +86,16 @@ fi
 if [[ "$SUITE" == "ui" || "$SUITE" == "all" ]]; then
     echo "Running UI tests..."
     UI_RESULTS_PATH="$REPO_ROOT/results/ui"
+    ALLURE_UI_PATH="$REPO_ROOT/results/allure-ui"
     mkdir -p "$UI_RESULTS_PATH"
+    mkdir -p "$ALLURE_UI_PATH"
     chmod 777 "$UI_RESULTS_PATH"
+    chmod 777 "$ALLURE_UI_PATH"
     
     docker run --rm --network "$NETWORK_NAME" -v dta-m2:/home/tester/.m2 \
         -e SELENIUM_URL=http://dta-selenium:4444 \
         -v "$UI_RESULTS_PATH:/app/target/surefire-reports" \
+        -v "$ALLURE_UI_PATH:/app/target/allure-results" \
         "$IMAGE" -Dgroups=ui || UI_EXIT_CODE=$?
 fi
 

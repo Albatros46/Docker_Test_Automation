@@ -1,6 +1,7 @@
 package com.servet.docker.ui;
 
 import com.servet.docker.config.Settings;
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -18,6 +19,26 @@ public class SauceDemoLoginTest {
 
     private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();
     private static final ThreadLocal<WebDriverWait> WAIT = new ThreadLocal<>();
+
+    public WebDriver driver() {
+        return DRIVER.get();
+    }
+
+    @Step("Open the login page")
+    void openLoginPage() {
+        DRIVER.get().get(Settings.uiBaseUrl());
+    }
+
+    @Step("Enter the user name {userName}")
+    void enterUserName(String userName) {
+        WAIT.get().until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("#user-name"))).sendKeys(userName);
+    }
+
+    @Step("Enter the password and submit the form")
+    void submitPassword(String password) {
+        DRIVER.get().findElement(By.cssSelector("#password")).sendKeys(password);
+        DRIVER.get().findElement(By.cssSelector("#login-button")).click();
+    }
 
     @BeforeMethod
     public void setup() {
@@ -41,11 +62,9 @@ public class SauceDemoLoginTest {
 
     @Test
     public void testSuccessfulLogin() {
-        DRIVER.get().get(Settings.uiBaseUrl());
-
-        WAIT.get().until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("#user-name"))).sendKeys("standard_user");
-        DRIVER.get().findElement(By.cssSelector("#password")).sendKeys("secret_sauce");
-        DRIVER.get().findElement(By.cssSelector("#login-button")).click();
+        openLoginPage();
+        enterUserName("standard_user");
+        submitPassword("secret_sauce");
 
         WAIT.get().until(ExpectedConditions.presenceOfElementLocated(By.cssSelector(".title")));
 
@@ -55,11 +74,9 @@ public class SauceDemoLoginTest {
 
     @Test
     public void testLockedOutUser() {
-        DRIVER.get().get(Settings.uiBaseUrl());
-
-        WAIT.get().until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("#user-name"))).sendKeys("locked_out_user");
-        DRIVER.get().findElement(By.cssSelector("#password")).sendKeys("secret_sauce");
-        DRIVER.get().findElement(By.cssSelector("#login-button")).click();
+        openLoginPage();
+        enterUserName("locked_out_user");
+        submitPassword("secret_sauce");
 
         WAIT.get().until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("[data-test='error']")));
 

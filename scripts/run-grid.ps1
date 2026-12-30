@@ -97,7 +97,7 @@ if ([string]::IsNullOrWhiteSpace($env:SKIP_BUILD)) {
 
 try {
     # 1. old reports go away (stale reports from earlier runs must not be mixed in)
-    foreach ($dir in @('api', 'chrome', 'firefox')) {
+    foreach ($dir in @('api', 'chrome', 'firefox', 'allure-api', 'allure-chrome', 'allure-firefox')) {
         $path = Join-Path 'results' $dir
         if (Test-Path -LiteralPath $path) {
             Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop

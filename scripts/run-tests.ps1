@@ -73,10 +73,13 @@ try {
     if ($Suite -eq 'api' -or $Suite -eq 'all') {
         Write-Host "Running API tests..."
         $apiResultsPath = Join-Path $repoRoot "results\api"
+        $allureApiPath = Join-Path $repoRoot "results\allure-api"
         New-Item -ItemType Directory -Force -Path $apiResultsPath | Out-Null
+        New-Item -ItemType Directory -Force -Path $allureApiPath | Out-Null
         
         docker run --rm --network $networkName -v dta-m2:/home/tester/.m2 `
             -v "${apiResultsPath}:/app/target/surefire-reports" `
+            -v "${allureApiPath}:/app/target/allure-results" `
             -e API_BASE_URL `
             $Image -Dgroups=api
         $apiExitCode = $LASTEXITCODE
@@ -86,11 +89,14 @@ try {
     if ($Suite -eq 'ui' -or $Suite -eq 'all') {
         Write-Host "Running UI tests..."
         $uiResultsPath = Join-Path $repoRoot "results\ui"
+        $allureUiPath = Join-Path $repoRoot "results\allure-ui"
         New-Item -ItemType Directory -Force -Path $uiResultsPath | Out-Null
+        New-Item -ItemType Directory -Force -Path $allureUiPath | Out-Null
         
         docker run --rm --network $networkName -v dta-m2:/home/tester/.m2 `
             -e SELENIUM_URL=http://dta-selenium:4444 `
             -v "${uiResultsPath}:/app/target/surefire-reports" `
+            -v "${allureUiPath}:/app/target/allure-results" `
             $Image -Dgroups=ui
         $uiExitCode = $LASTEXITCODE
     }

@@ -53,6 +53,7 @@ services:
     volumes:
       - ${M2_SOURCE:-dta-m2}:/home/tester/.m2
       - ./results/${RESULTS_DIR:-${BROWSER:-chrome}}:/app/target/surefire-reports
+      - ./results/allure-${RESULTS_DIR:-${BROWSER:-chrome}}:/app/target/allure-results
 
 volumes:
   dta-m2:
