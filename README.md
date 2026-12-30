@@ -229,7 +229,8 @@ What the matrix does not prove:
 - Only Chrome and Firefox. Edge and Safari are not tested.
 - The JDK 25 legs run the UI suite only; the API suite runs on JDK 21. The JDK 25 image was built locally and its API suite passed there, but not yet in CI.
 - The tests use the live public sites. A green run shows that they worked at that time, not that they are stable.
-- No CI timing numbers yet. CI: see the first run after v1.3.0
+- CI, first run after the push (cold caches): 7 of 7 jobs green in 2 min 43 s; Grid legs 120-153 s.
+- CI control run with `break_api=true` (warm caches): the `tests` job is red with two annotations (`expected: 201`, `expected: 200`), all other jobs green, 1 min 49 s; Grid legs 84-99 s. The warm caches saved about a third of the Grid time.
 
 Measured locally in this session (Docker Desktop, images already built):
 - Default run: ui-chrome 29 s, ui-firefox 42 s, api 19 s, exit 0.
