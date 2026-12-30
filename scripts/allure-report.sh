@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+shopt -s nullglob
 
 # Check for arguments
 if [ $# -eq 0 ]; then
