@@ -1,7 +1,7 @@
 [
   {
     "name": "Infrastructure",
-    "matchedStatuses": ["broken", "failed"],
+    "matchedStatuses": ["broken", "failed", "skipped"],
     "messageRegex": "(?s).*(TimeoutException|timed out|tried for|SessionNotCreatedException|NoSuchSessionException|ConnectException|Connection refused|Failed to create WebDriver).*"
   },
   {
