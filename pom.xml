@@ -90,7 +90,7 @@
                     <properties>
                         <property>
                             <name>listener</name>
-                            <value>io.qameta.allure.testng.AllureTestNg,com.servet.docker.report.AllureRunListener,com.servet.docker.report.AllureUiListener</value>
+                            <value>io.qameta.allure.testng.AllureTestNg,com.servet.docker.report.AllureRunListener,com.servet.docker.report.AllureUiListener,com.servet.docker.report.RetryRegistrationListener</value>
                         </property>
                     </properties>
                 </configuration>

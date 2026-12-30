@@ -1,6 +1,7 @@
 package com.servet.docker.report;
 
 import io.qameta.allure.Allure;
+import io.qameta.allure.model.Label;
 import org.testng.IInvokedMethod;
 import org.testng.IInvokedMethodListener;
 import org.testng.ISuite;
@@ -67,13 +68,15 @@ public class AllureRunListener implements IInvokedMethodListener, ISuiteListener
 
     @Override
     public void afterInvocation(IInvokedMethod method, ITestResult testResult) {
+        if (method.isTestMethod() && testResult.getStatus() == ITestResult.SUCCESS && RetryOnceAnalyzer.wasRetried(testResult)) {
+            Allure.getLifecycle().updateTestCase(testCase -> testCase.getLabels().add(new Label().setName("flaky").setValue("true")));
+        }
     }
 
     private String browserOf(ITestResult testResult) {
-        if (testResult.getTestClass().getRealClass().getPackageName().contains(".ui")) {
-            return com.servet.docker.config.Settings.browser();
-        } else {
+        if (testResult.getTestClass().getRealClass().getPackageName().contains(".api")) {
             return "none";
         }
+        return com.servet.docker.config.Settings.browser();
     }
 }

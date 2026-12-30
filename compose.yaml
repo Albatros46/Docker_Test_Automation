@@ -50,6 +50,7 @@ services:
     environment:
       SELENIUM_URL: http://selenium-hub:4444
       BROWSER: ${BROWSER:-chrome}
+      RETRY_FAILED: ${RETRY_FAILED:-0}
     volumes:
       - ${M2_SOURCE:-dta-m2}:/home/tester/.m2
       - ./results/${RESULTS_DIR:-${BROWSER:-chrome}}:/app/target/surefire-reports

@@ -19,7 +19,7 @@ public class AllureUiListener implements IInvokedMethodListener {
     }
 
     public void afterInvocation(IInvokedMethod method, ITestResult testResult) {
-        if (method.isTestMethod() && testResult.getStatus() == ITestResult.FAILURE && testResult.getInstance() instanceof SauceDemoLoginTest) {
+        if (method.isTestMethod() && testResult.getThrowable() != null && testResult.getInstance() instanceof SauceDemoLoginTest) {
             SauceDemoLoginTest testInstance = (SauceDemoLoginTest) testResult.getInstance();
             WebDriver driver = testInstance.driver();
             if (driver != null) {
