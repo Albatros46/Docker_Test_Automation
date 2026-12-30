@@ -20,6 +20,7 @@ Dockerfile
 .dockerignore
 .trivyignore.yaml
 compose.yaml
+compose.ci.yaml
 pom.xml
 scripts/
   run-grid.ps1
@@ -28,10 +29,12 @@ scripts/
   run-tests.sh
   scan-image.ps1
   scan-image.sh
+  test-summary.py
 .github/
   dependabot.yml
   workflows/
     docker-tests.yml
+    grid-run.yml
 src/test/java/com/servet/docker/
   config/
     Settings.java
@@ -185,8 +188,57 @@ Measured in this run:
 - It does not replace the standalone scripts (scripts/run-tests.*), which stay unchanged.
 - The test data and the live sites saucedemo.com and restful-booker are still outside our control, so a site outage fails the run the same way as before.
 
+## CI in depth (week 32)
+
+The workflow `docker-tests.yml` runs four kinds of jobs. The Grid job is a matrix that calls the reusable workflow `grid-run.yml` once for each browser and JDK.
+
+```mermaid
+flowchart LR
+  trigger[push, pull request, schedule, manual] --> lint[lint-workflows: actionlint]
+  trigger --> tests[tests: API and UI on the default image]
+  trigger --> iq[image-quality: hadolint and Trivy]
+  trigger --> grid[grid matrix: browser x JDK]
+  grid --> c21[chrome, JDK 21: UI and API]
+  grid --> f21[firefox, JDK 21: UI]
+  grid --> c25[chrome, JDK 25: UI]
+  grid --> f25[firefox, JDK 25: UI]
+```
+
+Caches:
+
+| Cache | Stored in | Key | Used by |
+|-------|-----------|-----|---------|
+| Maven repository | `.m2-ci/`, mounted as `/home/tester/.m2` | `maven-<runner.os>-jdk<jdk>-<hash of pom.xml>` | Grid legs |
+| Docker layers | GitHub Actions cache (BuildKit) | scope `jdk<jdk>` | Grid legs |
+
+The tests job does not use these caches. A cache hit has not been measured yet; the first CI run after v1.3.0 will show it.
+
+Job summary: `scripts/test-summary.py` reads the JUnit XML files and writes one row per suite, the failed tests, and an error annotation for each failure. Example from the default local run (`bash scripts/run-grid.sh`, suites api, chrome and firefox, times in seconds):
+
+| Suite | Tests | Passed | Failed | Errors | Skipped | Time (s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| api | 2 | 2 | 0 | 0 | 0 | 5.0 |
+| chrome | 2 | 2 | 0 | 0 | 0 | 5.8 |
+| firefox | 2 | 2 | 0 | 0 | 0 | 19.8 |
+
+Schedule and control run:
+- `schedule` runs every Monday at 03:17 UTC against the public practice sites.
+- `workflow_dispatch` with `break_api` set to true points the API tests at a path that does not exist. The expected result is 2 failures in the job summary, each with an error annotation. The local control run gave exactly that. The CI control run is still pending.
+
+What the matrix does not prove:
+- Only Chrome and Firefox. Edge and Safari are not tested.
+- The JDK 25 legs run the UI suite only; the API suite runs on JDK 21. The JDK 25 image was built locally and its API suite passed there, but not yet in CI.
+- The tests use the live public sites. A green run shows that they worked at that time, not that they are stable.
+- No CI timing numbers yet. CI: see the first run after v1.3.0
+
+Measured locally in this session (Docker Desktop, images already built):
+- Default run: ui-chrome 29 s, ui-firefox 42 s, api 19 s, exit 0.
+- `BROWSERS=firefox RUN_API=0`: only ui-firefox ran (30 s), exit 0.
+- `BROWSERS=edge`: "ERROR: unknown browser 'edge' in BROWSERS (allowed: chrome firefox)", exit 2.
+- actionlint on a copy with an unknown key: exit 1.
+
 ## Next
-Week 32: GitHub Actions in depth: matrix builds, caching and reports.
+Week 33: test reporting: Allure, history and flaky test detection.
 
 ## Test targets
 
