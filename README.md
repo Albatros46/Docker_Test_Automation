@@ -258,7 +258,7 @@ Measured locally in this session (Docker Desktop, images already built):
 - Every API test attaches the request and the response.
 - Every failed UI test attaches a screenshot and the page source.
 - Every result has the parameters `browser` (chrome, firefox, or none for API) and `jdk` (21 or 25).
-- `environment.properties` records the Selenium Grid version and the base URLs.
+- `environment.properties` records the base image, the Selenium Grid version and the commit. The merged report keeps the file of the first leg (chrome, JDK 21).
 
 ### Categories
 
@@ -271,7 +271,7 @@ Measured locally in this session (Docker Desktop, images already built):
 ### Flaky tests
 
 - In CI the Grid legs set `RETRY_FAILED=1`: a failed UI test runs once more.
-- If the second attempt passes, the test counts as flaky: green, but listed in the "Flaky tests" table of the job summary and marked flaky in Allure.
+- If the second attempt passes, the test counts as flaky: green, but listed in the "Flaky tests" table of the job summary. In Allure the first attempt is shown in the Retries tab of the test.
 - Locally `RETRY_FAILED` defaults to 0, so nothing is retried.
 - `FlakyDemoTest` fails on its first attempt and passes on its second, on purpose. It runs only when the manual input `flaky_demo` is true, on the chrome JDK 21 leg. Without retries it is red.
 - A retry is not a fix. It only shows which tests are unstable, so they can be fixed.
@@ -289,7 +289,9 @@ The script merges the folders into `results/allure-merged`, adds `categories.jso
 
 The job `report` runs after the Grid matrix, on pushes to main and on manual runs. It downloads all `allure-results-*` artifacts, restores the history from an Actions cache, builds the report and publishes it to GitHub Pages. Only this job has the permissions `pages: write` and `id-token: write`.
 
-Report: [REPORT-URL]
+Report: https://albatros46.github.io/Docker_Test_Automation/
+
+First CI runs with the report: 8 of 8 jobs green in 3 min 7 s, the report job took 76 s. The manual run with `flaky_demo` was green in 3 min 21 s, with FlakyDemoTest passing on its second attempt; the trend then showed two runs.
 
 ### Trade-offs
 
