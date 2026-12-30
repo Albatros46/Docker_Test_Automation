@@ -77,6 +77,7 @@ try {
         
         docker run --rm --network $networkName -v dta-m2:/home/tester/.m2 `
             -v "${apiResultsPath}:/app/target/surefire-reports" `
+            -e API_BASE_URL `
             $Image -Dgroups=api
         $apiExitCode = $LASTEXITCODE
     }

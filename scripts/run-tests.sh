@@ -72,7 +72,8 @@ if [[ "$SUITE" == "api" || "$SUITE" == "all" ]]; then
     # the container runs as a non-root user with another uid: let it write the reports
     chmod 777 "$API_RESULTS_PATH"
     
-    docker run --rm --network "$NETWORK_NAME" -v dta-m2:/home/tester/.m2 \
+    docker run --rm --network "$NETWORK_NAME" -e API_BASE_URL \
+        -v dta-m2:/home/tester/.m2 \
         -v "$API_RESULTS_PATH:/app/target/surefire-reports" \
         "$IMAGE" -Dgroups=api || API_EXIT_CODE=$?
 fi
