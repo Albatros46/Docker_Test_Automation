@@ -1,0 +1,6 @@
+# CI only: the tests service runs the image that the workflow built and loaded with docker/build-push-action (load: true). The local default in compose.yaml keeps build: .
+
+services:
+  tests:
+    image: docker-test-automation:ci
+    pull_policy: never

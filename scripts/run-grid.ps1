@@ -9,7 +9,10 @@ Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 $gridStatusUrl = 'http://127.0.0.1:4444/status'
 $parallelArgs = @('-Dparallel=methods', '-DthreadCount=2')
 
-function Test-GridHasBothBrowsers {
+function Test-GridHasBrowsers {
+    param(
+        [string[]]$Browsers
+    )
     try {
         $status = Invoke-RestMethod -Uri $gridStatusUrl -TimeoutSec 5
         $names = @()
@@ -18,7 +21,12 @@ function Test-GridHasBothBrowsers {
                 $names += $slot.stereotype.browserName
             }
         }
-        return (($names -contains 'chrome') -and ($names -contains 'firefox'))
+        foreach ($browser in $Browsers) {
+            if (-not ($names -contains $browser)) {
+                return $false
+            }
+        }
+        return $true
     } catch {
         return $false
     }
@@ -52,6 +60,41 @@ $rcChrome = 0
 $rcFirefox = 0
 $rcApi = 0
 
+# Validate optional environment settings
+if ([string]::IsNullOrWhiteSpace($env:BROWSERS)) {
+    $BROWSERS = 'chrome firefox'
+} else {
+    $allowed = @('chrome', 'firefox')
+    $BROWSERS = $env:BROWSERS
+    $BROWSERS = $BROWSERS -split ' '
+    foreach ($b in $BROWSERS) {
+        if ($allowed -notcontains $b) {
+            Write-Error "ERROR: unknown browser '$b' in BROWSERS (allowed: chrome firefox)"
+            exit 2
+        }
+    }
+}
+
+if ([string]::IsNullOrWhiteSpace($env:RUN_API)) {
+    $RUN_API = '1'
+} else {
+    if ($env:RUN_API -ne '0' -and $env:RUN_API -ne '1') {
+        Write-Error "ERROR: RUN_API must be '0' or '1'"
+        exit 2
+    }
+    $RUN_API = $env:RUN_API
+}
+
+if ([string]::IsNullOrWhiteSpace($env:SKIP_BUILD)) {
+    $SKIP_BUILD = '0'
+} else {
+    if ($env:SKIP_BUILD -ne '0' -and $env:SKIP_BUILD -ne '1') {
+        Write-Error "ERROR: SKIP_BUILD must be '0' or '1'"
+        exit 2
+    }
+    $SKIP_BUILD = $env:SKIP_BUILD
+}
+
 try {
     # 1. old reports go away (stale reports from earlier runs must not be mixed in)
     foreach ($dir in @('api', 'chrome', 'firefox')) {
@@ -63,25 +106,36 @@ try {
     }
 
     # 2. build the test image and start the Grid
-    docker compose build tests | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "docker compose build failed with exit code $LASTEXITCODE" }
+    if ($SKIP_BUILD -eq '1') {
+        Write-Host "Skipping docker compose build tests"
+    } else {
+        docker compose build tests | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "docker compose build failed with exit code $LASTEXITCODE" }
+    }
     docker compose up -d --wait selenium-hub chrome firefox | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "docker compose up failed with exit code $LASTEXITCODE" }
 
     # 3. wait until both browsers have a slot, at most 90 s
+    $gridBrowsers = $BROWSERS -split ' '
     $waited = 0
-    while (-not (Test-GridHasBothBrowsers)) {
+    while (-not (Test-GridHasBrowsers -Browsers $gridBrowsers)) {
         if ($waited -ge 90) {
-            throw 'Grid did not offer chrome and firefox slots within 90 s'
+            throw 'Grid did not offer the requested browser slots within 90 s'
         }
         Start-Sleep -Seconds 3
         $waited += 3
     }
 
     # 4. UI suite on Chrome and on Firefox, then the API suite once; all three always run
-    $rcChrome = Invoke-Suite -Label 'ui-chrome' -Results 'chrome' -Browser 'chrome' -MavenArgs (@('-Dgroups=ui') + $parallelArgs)
-    $rcFirefox = Invoke-Suite -Label 'ui-firefox' -Results 'firefox' -Browser 'firefox' -MavenArgs (@('-Dgroups=ui') + $parallelArgs)
-    $rcApi = Invoke-Suite -Label 'api' -Results 'api' -Browser 'chrome' -MavenArgs @('-Dgroups=api')
+    $uiBrowsers = $BROWSERS -split ' '
+    foreach ($browser in $uiBrowsers) {
+        $rc = Invoke-Suite -Label "ui-$browser" -Results $browser -Browser $browser -MavenArgs (@('-Dgroups=ui') + $parallelArgs)
+        if ($browser -eq 'chrome') { $rcChrome = $rc }
+        if ($browser -eq 'firefox') { $rcFirefox = $rc }
+    }
+    if ($RUN_API -eq '1') {
+        $rcApi = Invoke-Suite -Label 'api' -Results 'api' -Browser 'chrome' -MavenArgs @('-Dgroups=api')
+    }
 } catch {
     Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
     $failed = $true

@@ -2,14 +2,35 @@
 # Runs the UI tests on Chrome and Firefox through the Selenium Grid (Compose), then the API tests once.
 set -euo pipefail
 
+BROWSERS=${BROWSERS:-"chrome firefox"}
+RUN_API=${RUN_API:-1}
+SKIP_BUILD=${SKIP_BUILD:-0}
+
+validate_browsers() {
+    if [ -z "$BROWSERS" ]; then
+        echo "ERROR: BROWSERS is empty" >&2
+        exit 2
+    fi
+
+    for browser in $BROWSERS; do
+        if [ "$browser" != "chrome" ] && [ "$browser" != "firefox" ]; then
+            echo "ERROR: unknown browser '$browser' in BROWSERS (allowed: chrome firefox)" >&2
+            exit 2
+        fi
+    done
+}
+
+validate_browsers
+
 cd "$(dirname "$0")/.."
 
 GRID_STATUS_URL="http://127.0.0.1:4444/status"
 PARALLEL_ARGS=(-Dparallel=methods -DthreadCount=2)
+LAST_RC=0
+
 RC_CHROME=0
 RC_FIREFOX=0
 RC_API=0
-LAST_RC=0
 
 cleanup() {
     # never with -v: the Maven cache volume dta-m2 must survive
@@ -17,10 +38,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-grid_has_both_browsers() {
-    curl -s --max-time 5 "$GRID_STATUS_URL" \
-        | jq -e '[.value.nodes[].slots[].stereotype.browserName] | (index("chrome") != null) and (index("firefox") != null)' \
-        >/dev/null 2>&1
+grid_has_browsers() {
+    for b in $BROWSERS; do
+        curl -s --max-time 5 "$GRID_STATUS_URL" | jq -e --arg b "$b" '[.value.nodes[].slots[].stereotype.browserName] | index($b) != null' >/dev/null 2>&1 || return 1
+    done
+    return 0
 }
 
 # run_suite <label> <results folder> <browser> <maven args...>; sets LAST_RC
@@ -47,14 +69,16 @@ mkdir -p results/api results/chrome results/firefox
 chmod a+rwx results/api results/chrome results/firefox
 
 # 2. build the test image and start the Grid
+if [ "$SKIP_BUILD" != "1" ]; then
 docker compose build tests
-docker compose up -d --wait selenium-hub chrome firefox
+fi
+docker compose up -d --wait selenium-hub $BROWSERS
 
 # 3. wait until both browsers have a slot, at most 90 s
 waited=0
-until grid_has_both_browsers; do
+until grid_has_browsers; do
     if [ "$waited" -ge 90 ]; then
-        echo "Grid did not offer chrome and firefox slots within 90 s" >&2
+        echo "Grid did not offer the browser slots ($BROWSERS) within 90 s" >&2
         exit 1
     fi
     sleep 3
@@ -62,14 +86,22 @@ until grid_has_both_browsers; do
 done
 
 # 4. UI suite on Chrome and on Firefox, then the API suite once; all three always run
-run_suite ui-chrome chrome chrome -Dgroups=ui "${PARALLEL_ARGS[@]}"
-RC_CHROME=$LAST_RC
+for browser in $BROWSERS; do
+    run_suite "ui-$browser" "$browser" "$browser" -Dgroups=ui "${PARALLEL_ARGS[@]}"
+    case "$browser" in
+    chrome)
+        RC_CHROME=$LAST_RC
+        ;;
+    firefox)
+        RC_FIREFOX=$LAST_RC
+        ;;
+    esac
+done
 
-run_suite ui-firefox firefox firefox -Dgroups=ui "${PARALLEL_ARGS[@]}"
-RC_FIREFOX=$LAST_RC
-
-run_suite api api chrome -Dgroups=api
-RC_API=$LAST_RC
+if [ "$RUN_API" = "1" ]; then
+    run_suite api api chrome -Dgroups=api
+    RC_API=$LAST_RC
+fi
 
 # 5. cleanup runs from the EXIT trap; exit code tells the caller whether anything failed
 if [ "$RC_CHROME" -ne 0 ] || [ "$RC_FIREFOX" -ne 0 ] || [ "$RC_API" -ne 0 ]; then

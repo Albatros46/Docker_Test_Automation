@@ -51,7 +51,7 @@ services:
       SELENIUM_URL: http://selenium-hub:4444
       BROWSER: ${BROWSER:-chrome}
     volumes:
-      - dta-m2:/home/tester/.m2
+      - ${M2_SOURCE:-dta-m2}:/home/tester/.m2
       - ./results/${RESULTS_DIR:-${BROWSER:-chrome}}:/app/target/surefire-reports
 
 volumes:
