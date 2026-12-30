@@ -15,6 +15,10 @@ on:
         description: 'CI control run: point the API tests at a non-existing path'
         type: boolean
         default: false
+      flaky_demo:
+        description: 'Run the deterministic flaky demo on the chrome JDK 21 leg (one retry)'
+        type: boolean
+        default: false
   schedule:
     - cron: '17 3 * * 1'
 
@@ -61,6 +65,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: allure-results-api
+          path: results/allure-*
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Write the job summary
         if: always()
         run: python3 scripts/test-summary.py results
@@ -99,3 +112,48 @@ jobs:
       browser: ${{ matrix.browser }}
       jdk: ${{ matrix.jdk }}
       base_image: ${{ matrix.jdk == '25' && 'maven:3.10.3-eclipse-temurin-25@sha256:76d19431f9ac48f100fc7b0ba10590c643816dfbe302edc8edeca954c4772cbd' || 'maven:3.10.3-eclipse-temurin-21@sha256:f730a52ec8fe6a7d1de467e7e06f5dc002691ef6c631ef6b7fb166f56b6e1ba2' }}
+      flaky_demo: ${{ inputs.flaky_demo == true && matrix.browser == 'chrome' && matrix.jdk == '21' }}
+
+  report:
+    needs: grid
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Download the Allure results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: allure-results-*
+          path: allure-downloads
+      - name: Restore the Allure history
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: results/allure-history
+          key: allure-history-${{ github.run_id }}
+          restore-keys: |
+            allure-history-
+      - name: Build the test image
+        run: docker build -t docker-test-automation:local .
+      - name: Generate the Allure report
+        run: bash scripts/allure-report.sh allure-downloads/*/results/allure-*
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: results/allure-report
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+      - name: Write the job summary
+        if: always()
+        run: 'echo "Allure report: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"'

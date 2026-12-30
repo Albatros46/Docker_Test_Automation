@@ -59,6 +59,7 @@ $failed = $false
 $rcChrome = 0
 $rcFirefox = 0
 $rcApi = 0
+$rcFlaky = 0
 
 # Validate optional environment settings
 if ([string]::IsNullOrWhiteSpace($env:BROWSERS)) {
@@ -97,7 +98,7 @@ if ([string]::IsNullOrWhiteSpace($env:SKIP_BUILD)) {
 
 try {
     # 1. old reports go away (stale reports from earlier runs must not be mixed in)
-    foreach ($dir in @('api', 'chrome', 'firefox', 'allure-api', 'allure-chrome', 'allure-firefox')) {
+    foreach ($dir in @('api', 'chrome', 'firefox', 'allure-api', 'allure-chrome', 'allure-firefox', 'flaky', 'allure-flaky')) {
         $path = Join-Path 'results' $dir
         if (Test-Path -LiteralPath $path) {
             Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop
@@ -136,6 +137,9 @@ try {
     if ($RUN_API -eq '1') {
         $rcApi = Invoke-Suite -Label 'api' -Results 'api' -Browser 'chrome' -MavenArgs @('-Dgroups=api')
     }
+    if ($env:FLAKY_DEMO -eq '1') {
+        $rcFlaky = Invoke-Suite -Label 'flaky-demo' -Results 'flaky' -Browser 'chrome' -MavenArgs @('-Dgroups=flaky-demo', '-DexcludedGroups=')
+    }
 } catch {
     Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
     $failed = $true
@@ -144,7 +148,7 @@ try {
     docker compose down | Out-Host
 }
 
-if ($failed -or $rcChrome -ne 0 -or $rcFirefox -ne 0 -or $rcApi -ne 0) {
+if ($failed -or $rcChrome -ne 0 -or $rcFirefox -ne 0 -or $rcApi -ne 0 -or $rcFlaky -ne 0) {
     exit 1
 }
 exit 0

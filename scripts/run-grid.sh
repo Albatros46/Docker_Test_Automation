@@ -46,6 +46,7 @@ LAST_RC=0
 RC_CHROME=0
 RC_FIREFOX=0
 RC_API=0
+RC_FLAKY=0
 
 cleanup() {
     # never with -v: the Maven cache volume dta-m2 must survive
@@ -79,9 +80,9 @@ run_suite() {
 }
 
 # 1. old reports go away (stale reports from earlier runs must not be mixed in)
-rm -rf results/api results/chrome results/firefox results/allure-api results/allure-chrome results/allure-firefox
-mkdir -p results/api results/chrome results/firefox results/allure-api results/allure-chrome results/allure-firefox
-chmod a+rwx results/api results/chrome results/firefox results/allure-api results/allure-chrome results/allure-firefox
+rm -rf results/api results/chrome results/firefox results/allure-api results/allure-chrome results/allure-firefox results/flaky results/allure-flaky
+mkdir -p results/api results/chrome results/firefox results/allure-api results/allure-chrome results/allure-firefox results/flaky results/allure-flaky
+chmod a+rwx results/api results/chrome results/firefox results/allure-api results/allure-chrome results/allure-firefox results/flaky results/allure-flaky
 
 # 2. build the test image and start the Grid
 if [ "$SKIP_BUILD" != "1" ]; then
@@ -119,8 +120,14 @@ if [ "$RUN_API" = "1" ]; then
     RC_API=$LAST_RC
 fi
 
+# 4b. optional flaky demo (CI flaky_demo input, chrome leg only): retries are on, the normal groups exclude it
+if [ "${FLAKY_DEMO:-0}" = "1" ]; then
+    run_suite flaky-demo flaky chrome -Dgroups=flaky-demo -DexcludedGroups=
+    RC_FLAKY=$LAST_RC
+fi
+
 # 5. cleanup runs from the EXIT trap; exit code tells the caller whether anything failed
-if [ "$RC_CHROME" -ne 0 ] || [ "$RC_FIREFOX" -ne 0 ] || [ "$RC_API" -ne 0 ]; then
+if [ "$RC_CHROME" -ne 0 ] || [ "$RC_FIREFOX" -ne 0 ] || [ "$RC_API" -ne 0 ] || [ "$RC_FLAKY" -ne 0 ]; then
     exit 1
 fi
 exit 0

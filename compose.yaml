@@ -51,6 +51,9 @@ services:
       SELENIUM_URL: http://selenium-hub:4444
       BROWSER: ${BROWSER:-chrome}
       RETRY_FAILED: ${RETRY_FAILED:-0}
+      BASE_IMAGE: ${BASE_IMAGE:-unknown}
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
+      GRID_VERSION: ${GRID_VERSION:-4.52.0}
     volumes:
       - ${M2_SOURCE:-dta-m2}:/home/tester/.m2
       - ./results/${RESULTS_DIR:-${BROWSER:-chrome}}:/app/target/surefire-reports
