@@ -25,8 +25,8 @@ USER 1001:1001
 COPY --chown=tester:tester pom.xml .
 # Copy source code
 COPY --chown=tester:tester src ./src
-# Pre-create the report folder as tester so a mounted reports volume does not make target/ root-owned
-RUN mkdir -p target/surefire-reports
+# Pre-create the report folders as tester so a mounted reports volume does not make target/ root-owned
+RUN mkdir -p target/surefire-reports target/allure-results target/site
 # Set Maven options
 ENV MAVEN_OPTS=""
 # Run tests with custom Maven repository location

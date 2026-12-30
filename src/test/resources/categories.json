@@ -1,0 +1,15 @@
+[
+  {
+    "name": "Infrastructure",
+    "matchedStatuses": ["broken", "failed"],
+    "messageRegex": "(?s).*(TimeoutException|timed out|tried for|SessionNotCreatedException|NoSuchSessionException|ConnectException|Connection refused|Failed to create WebDriver).*"
+  },
+  {
+    "name": "Product defects",
+    "matchedStatuses": ["failed"]
+  },
+  {
+    "name": "Test defects",
+    "matchedStatuses": ["broken"]
+  }
+]
