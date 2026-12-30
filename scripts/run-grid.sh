@@ -18,9 +18,24 @@ validate_browsers() {
             exit 2
         fi
     done
+
+    if [ -z "$(echo "$BROWSERS" | tr -d '[:space:]')" ]; then
+        echo "ERROR: BROWSERS contains only whitespace" >&2
+        exit 2
+    fi
 }
 
 validate_browsers
+
+if [ "$RUN_API" != "0" ] && [ "$RUN_API" != "1" ]; then
+    echo "ERROR: RUN_API must be 0 or 1 (got '$RUN_API')" >&2
+    exit 2
+fi
+
+if [ "$SKIP_BUILD" != "0" ] && [ "$SKIP_BUILD" != "1" ]; then
+    echo "ERROR: SKIP_BUILD must be 0 or 1 (got '$SKIP_BUILD')" >&2
+    exit 2
+fi
 
 cd "$(dirname "$0")/.."
 
@@ -97,6 +112,7 @@ for browser in $BROWSERS; do
         ;;
     esac
 done
+
 
 if [ "$RUN_API" = "1" ]; then
     run_suite api api chrome -Dgroups=api
