@@ -132,7 +132,7 @@ jobs:
       - name: Download the Allure results
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: allure-results-*
+          pattern: allure-results-*-jdk*
           path: allure-downloads
       - name: Restore the Allure history
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -144,7 +144,7 @@ jobs:
       - name: Build the test image
         run: docker build -t docker-test-automation:local .
       - name: Generate the Allure report
-        run: bash scripts/allure-report.sh allure-downloads/*/results/allure-*
+        run: bash scripts/allure-report.sh allure-downloads/*/allure-*
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - name: Upload the Pages artifact
