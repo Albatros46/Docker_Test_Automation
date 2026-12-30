@@ -238,8 +238,40 @@ Measured locally in this session (Docker Desktop, images already built):
 - `BROWSERS=edge`: "ERROR: unknown browser 'edge' in BROWSERS (allowed: chrome firefox)", exit 2.
 - actionlint on a copy with an unknown key: exit 1.
 
+## Test reporting (week 33)
+
+### Overview
+This week's test results are now available in the Allure 2 format, showcasing a comprehensive overview of the test executions using TestNG and REST Assured. Each test case provides detailed attachments, including request and response payloads, screenshots, and page source for easy debugging and verification.
+
+### Parameters per Run
+- **Browser**: Chrome, Firefox (Grid legs) and none (API legs)
+- **JDK**: 21, 25
+
+### Categories
+- **Product defects**: Issues directly related to the application functionality.
+- **Test defects**: Problems with the test cases or the test infrastructure.
+- **Infrastructure**: Issues with the Selenium Grid or other external services.
+
+### History and Trend
+All test results from the CI runs are kept for historical analysis and trend monitoring. The results provide insights into the performance and reliability of the tests over time.
+
+### Flaky Detection
+One CI run is automatically retried for any failing test, marking it as flaky. Additionally, a deterministic demo test, `flaky-demo`, is run whenever the `flaky_demo` input is set. This helps in identifying and verifying flaky tests.
+
+### Why Retries are Not a Fix for Flaky Tests
+Retrying failing tests does not necessarily resolve the issue. It only masks the problem, delaying the detection and resolution of the root cause. It's crucial to understand the root cause and fix the underlying issue rather than simply retrying the tests.
+
+### Merged Report
+The merged report, including all historical data and the latest run, is published to GitHub Pages. The URL for accessing the report is [REPORT-URL].
+
+### Trade-offs
+- **History Lives in an Actions Cache**: This allows for quick access and analysis of historical data without taking up space on the GitHub repository. However, it means the history is not versioned.
+- **Report Only on Main or Manual Runs**: The report is only generated on main branch commits or when manually triggered, ensuring that only relevant and meaningful data is published.
+
+By following this approach, we ensure that our test results are reliable, actionable, and provide valuable insights into the health and performance of our application and test infrastructure.
+
 ## Next
-Week 33: test reporting: Allure, history and flaky test detection.
+Week 34: performance testing. The tool (k6 or Gatling) is chosen in the week 34 task file.
 
 ## Test targets
 
