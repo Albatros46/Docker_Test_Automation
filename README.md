@@ -23,6 +23,8 @@ compose.yaml
 compose.ci.yaml
 pom.xml
 scripts/
+  allure-report.ps1
+  allure-report.sh
   run-grid.ps1
   run-grid.sh
   run-tests.ps1
@@ -43,6 +45,16 @@ src/test/java/com/servet/docker/
   ui/
     DriverFactory.java
     SauceDemoLoginTest.java
+  flaky/
+    FlakyDemoTest.java
+  report/
+    AllureRunListener.java
+    AllureUiListener.java
+    RetryOnceAnalyzer.java
+    RetryRegistrationListener.java
+src/test/resources/
+  allure.properties
+  categories.json
 ```
 
 ## Run it
@@ -240,35 +252,50 @@ Measured locally in this session (Docker Desktop, images already built):
 
 ## Test reporting (week 33)
 
-### Overview
-This week's test results are now available in the Allure 2 format, showcasing a comprehensive overview of the test executions using TestNG and REST Assured. Each test case provides detailed attachments, including request and response payloads, screenshots, and page source for easy debugging and verification.
+### What a report contains
 
-### Parameters per Run
-- **Browser**: Chrome, Firefox (Grid legs) and none (API legs)
-- **JDK**: 21, 25
+- Allure 2 with TestNG and the REST Assured filter; the AspectJ agent records the steps.
+- Every API test attaches the request and the response.
+- Every failed UI test attaches a screenshot and the page source.
+- Every result has the parameters `browser` (chrome, firefox, or none for API) and `jdk` (21 or 25).
+- `environment.properties` records the Selenium Grid version and the base URLs.
 
 ### Categories
-- **Product defects**: Issues directly related to the application functionality.
-- **Test defects**: Problems with the test cases or the test infrastructure.
-- **Infrastructure**: Issues with the Selenium Grid or other external services.
 
-### History and Trend
-All test results from the CI runs are kept for historical analysis and trend monitoring. The results provide insights into the performance and reliability of the tests over time.
+`src/test/resources/categories.json` is checked in this order:
 
-### Flaky Detection
-One CI run is automatically retried for any failing test, marking it as flaky. Additionally, a deterministic demo test, `flaky-demo`, is run whenever the `flaky_demo` input is set. This helps in identifying and verifying flaky tests.
+- **Infrastructure**: failed, broken or skipped with a message such as `TimeoutException`, `SessionNotCreatedException`, `Connection refused` or `Failed to create WebDriver`.
+- **Product defects**: any other failed assertion.
+- **Test defects**: any other broken test, that is an exception in test code.
 
-### Why Retries are Not a Fix for Flaky Tests
-Retrying failing tests does not necessarily resolve the issue. It only masks the problem, delaying the detection and resolution of the root cause. It's crucial to understand the root cause and fix the underlying issue rather than simply retrying the tests.
+### Flaky tests
 
-### Merged Report
-The merged report, including all historical data and the latest run, is published to GitHub Pages. The URL for accessing the report is [REPORT-URL].
+- In CI the Grid legs set `RETRY_FAILED=1`: a failed UI test runs once more.
+- If the second attempt passes, the test counts as flaky: green, but listed in the "Flaky tests" table of the job summary and marked flaky in Allure.
+- Locally `RETRY_FAILED` defaults to 0, so nothing is retried.
+- `FlakyDemoTest` fails on its first attempt and passes on its second, on purpose. It runs only when the manual input `flaky_demo` is true, on the chrome JDK 21 leg. Without retries it is red.
+- A retry is not a fix. It only shows which tests are unstable, so they can be fixed.
+
+### Build the report locally
+
+After a Grid run:
+
+- Windows: `scripts/allure-report.ps1 results/allure-chrome results/allure-firefox results/allure-api`
+- Linux/macOS: `bash scripts/allure-report.sh results/allure-chrome results/allure-firefox results/allure-api`
+
+The script merges the folders into `results/allure-merged`, adds `categories.json` and the history from `results/allure-history`, generates the report with allure-maven inside the test image and writes it to `results/allure-report`. The new history is kept in `results/allure-history`. Open `results/allure-report/index.html`.
+
+### History and GitHub Pages
+
+The job `report` runs after the Grid matrix, on pushes to main and on manual runs. It downloads all `allure-results-*` artifacts, restores the history from an Actions cache, builds the report and publishes it to GitHub Pages. Only this job has the permissions `pages: write` and `id-token: write`.
+
+Report: [REPORT-URL]
 
 ### Trade-offs
-- **History Lives in an Actions Cache**: This allows for quick access and analysis of historical data without taking up space on the GitHub repository. However, it means the history is not versioned.
-- **Report Only on Main or Manual Runs**: The report is only generated on main branch commits or when manually triggered, ensuring that only relevant and meaningful data is published.
 
-By following this approach, we ensure that our test results are reliable, actionable, and provide valuable insights into the health and performance of our application and test infrastructure.
+- The history lives in an Actions cache, not in the repository. It is lost when the cache is unused for 7 days; the trend then starts again.
+- The report is only built on main and on manual runs, so pull requests do not overwrite the public page.
+- The report is public. It contains only test data of the public practice sites, no secrets.
 
 ## Next
 Week 34: performance testing. The tool (k6 or Gatling) is chosen in the week 34 task file.
