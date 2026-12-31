@@ -31,6 +31,17 @@ on:
         description: 'CI control run: sets the p95 threshold to 1 ms so the performance job must fail'
         type: boolean
         default: false
+      zap_profile:
+        description: 'ZAP profile for the security job (manual runs only)'
+        type: choice
+        options:
+          - baseline
+          - full
+        default: baseline
+      zap_break:
+        description: 'CI control run: switches the CSP alert 10038 to FAIL so the security job must fail'
+        type: boolean
+        default: false
   schedule:
     - cron: '17 3 * * 1'
 
@@ -142,6 +153,43 @@ jobs:
       - name: Write the performance summary
         if: always()
         run: python3 scripts/perf-summary.py results/gatling results/perf-console.log >> "$GITHUB_STEP_SUMMARY"
+
+  security:
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ZAP_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.zap_profile || 'baseline' }}
+      ZAP_BREAK: ${{ inputs.zap_break && '1' || '0' }}
+      ZAP_BREAK_ID: '10038'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Run ZAP and the Trivy repo scan
+        run: |
+          set -o pipefail
+          mkdir -p results
+          bash scripts/run-security.sh 2>&1 | tee results/security-console.log
+
+      - name: Upload the ZAP report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: zap-${{ env.ZAP_PROFILE }}
+          path: |
+            results/zap
+            results/security-console.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Write the ZAP summary
+        if: always()
+        run: |
+          args=()
+          if [ "$ZAP_BREAK" = "1" ]; then args=(--break "$ZAP_BREAK_ID"); fi
+          python3 scripts/zap-summary.py "results/zap/zap-${ZAP_PROFILE}.json" security/zap/rules.tsv "${args[@]}" >> "$GITHUB_STEP_SUMMARY"
 
   grid:
     # runs-on: ubuntu-latest
