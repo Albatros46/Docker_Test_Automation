@@ -419,7 +419,7 @@ DAST finds runtime problems only on pages the spider reaches, and an unauthentic
 
 The `security` job in `.github/workflows/docker-tests.yml` runs on push to main, on the weekly schedule (always baseline) and on manual runs with the `zap_profile` and `zap_break` inputs. The artifact is `zap-<profile>`, containing HTML and JSON reports for 14 days.
 
-CI: see the first run after v1.6.0
+CI, first runs after v1.6.0: push run 10 of 10 jobs green in 3 min 25 s, security job 92 s. Manual `zap_profile=full`: green, security job 230 s (spider 133 URLs in 18 s, active scan 1 min 16 s, the same 3 alerts). Manual `zap_break=true`: only the security job red with `FAIL Content Security Policy (CSP) Header Not Set 10038`.
 
 ## Next
 Week 36: Testcontainers.
