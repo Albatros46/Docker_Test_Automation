@@ -22,11 +22,23 @@ Dockerfile
 compose.yaml
 compose.ci.yaml
 pom.xml
+performance/
+  Dockerfile
+  pom.xml
+  src/test/java/com/servet/perf/
+    PerfConfig.java
+    BookingFlow.java
+    SmokeSimulation.java
+    LoadSimulation.java
+    SpikeSimulation.java
 scripts/
   allure-report.ps1
   allure-report.sh
+  perf-summary.py
   run-grid.ps1
   run-grid.sh
+  run-perf.ps1
+  run-perf.sh
   run-tests.ps1
   run-tests.sh
   scan-image.ps1
@@ -299,8 +311,60 @@ First CI runs with the report: 8 of 8 jobs green in 3 min 7 s, the report job to
 - The report is only built on main and on manual runs, so pull requests do not overwrite the public page.
 - The report is public. It contains only test data of the public practice sites, no secrets.
 
+## Performance testing (week 34)
+
+### Why a local target
+The performance tests are run against a LOCAL restful-booker container running on the Compose network. The public restful-booker API is not load tested. Gatling is chosen because the roadmap is Java: the simulations are plain Java with the same Maven and JDK toolchain. k6 would add JavaScript and a second runtime. The scripts refuse any base URL that is not localhost, 127.0.0.1, booker or booker-debug (exit code 2), unless PERF_ALLOW_REMOTE=1 is set; no script or workflow sets it.
+
+### The flow and the profiles
+The flow for each virtual user: POST /auth (token), GET /booking, GET /booking/{id}, POST /booking with a CSV feeder of 10 invented bookings, and PUT /booking/{id} with the token cookie. Each check reads the response body, not only the status. The profiles are:
+- **smoke**: 1 user, 1 iteration, runs in CI on every push to main.
+- **load**: Ramp to 20 users over 60 seconds, then hold at 20 users for 120 seconds, runs weekly in CI.
+- **spike**: 5 users, then 50 users at once, then back to 5 users; manual only.
+
+### Thresholds
+The performance thresholds are:
+- Error rate below 1%
+- p95 below 500 ms
+- p99 below 1000 ms
+For the smoke run, an additional requirement is:
+- 100% successful requests
+
+These thresholds are starting values measured on this machine, not an SLA. They were not changed: the slower load run (p95 204 ms, p99 278 ms) is below 500 ms and 1000 ms.
+
+### Run it
+To run the performance tests locally, use the following command:
+- For Linux/macOS/Git Bash: `PERF_PROFILE=smoke|load|spike scripts/run-perf.sh`
+- For Windows PowerShell: `PERF_PROFILE=smoke|load|spike scripts/run-perf.ps1`
+
+The `scripts/run-perf.sh` script starts the target and Gatling services through a Compose profile named `perf`. The script always stops the stack without removing volumes. The target has 1.0 CPU, 512 MB of memory and a healthcheck on /ping. For local debugging only, the service `booker-debug` on the profile `perf-debug` publishes 127.0.0.1:3001.
+
+### Measured numbers
+| Run         | Requests | Requests/s | p50 ms | p95 ms | p99 ms | Mean ms | Max ms |
+|-------------|----------|------------|--------|--------|--------|---------|--------|
+| Load run 1  | 66,370   | 372.9      | 18     | 204    | 278    | 44      | 599    |
+| Load run 2  | 89,185   | 501.0      | 12     | 148    | 227    | 32      | 370    |
+| Difference  | +34%     | +34%       | -33%   | -27%   | -18%   | -27%    | -38%   |
+| Spike       | 73,875   | 610.5      | 8      | 342    | 488    | 44      | 851    |
+| Smoke       | 5        | -          | -      | 46     | 46     | -       | -      |
+
+Load run 2 is 34 % higher in requests/s and lower in every latency figure than load run 1, although both runs use the same profile on the same machine.
+
+### Control run
+The control run sets `PERF_BREAK=1`, which sets the p95 threshold to 1 ms. The smoke run then fails with `[KO] all requests: p95 response time < 1 ms (actual 46 ms)` and exit code 1; the other three assertions pass.
+
+### CI
+- Push to main runs smoke.
+- The weekly schedule runs load.
+- Manual runs take the inputs `perf_profile` (smoke, load, spike) and `perf_break` (control run, p95 threshold 1 ms, the job must fail). The job uploads the Gatling report as artifact `gatling-<profile>` and writes the table and assertions into the job summary with `scripts/perf-summary.py`.
+- Gatling 3.17 writes no `stats.json`, so the summary reads the statistics table of the report's `index.html`.
+- CI: see the first run after v1.5.0
+
+### Trade-offs
+The shared CI runners can provide noisy results due to differences in performance between runs. CI checks the smoke run for correctness and the weekly load run for trends, rather than absolute speed. The target has limited resources (1 CPU, 512 MB), so the numbers describe this setup and not production. Gatling 3.17 prints a deprecation warning for assertions; they still work and are used in this version.
+
 ## Next
-Week 34: performance testing. The tool (k6 or Gatling) is chosen in the week 34 task file.
+Week 35: the CTO decides the topic in the week 35 task file.
 
 ## Test targets
 

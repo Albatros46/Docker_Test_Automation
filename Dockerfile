@@ -8,7 +8,7 @@ LABEL org.opencontainers.image.title="docker-test-automation" \
       org.opencontainers.image.description="Java API and UI tests that run in a container" \
       org.opencontainers.image.source="https://github.com/Albatros46/Docker_Test_Automation" \
       org.opencontainers.image.url="https://github.com/Albatros46/Docker_Test_Automation" \
-      org.opencontainers.image.version="1.4.0" \
+      org.opencontainers.image.version="1.5.0" \
       org.opencontainers.image.revision=$REVISION \
       org.opencontainers.image.created=$CREATED
 # Apply OS security fixes
