@@ -413,7 +413,7 @@ The controls used a scratch copy and were not committed. A fake AWS-format acces
 
 ### Trade-offs
 
-DAST finds runtime problems only on pages the spider reaches, and an unauthenticated scan does not see logged-in pages. Passive checks are safe to run on every push; active checks send attack payloads, so they run only against a local target and only manually. False positives go into `rules.tsv` with a reason. Scan time is bounded by the plan limits: 2 minutes for the spider, 3 minutes for passive scanning and 10 minutes for active scanning.
+DAST finds runtime problems only on pages the spider reaches, and an unauthenticated scan does not see logged-in pages. Juice Shop is a single-page app: the classic spider mostly sees the HTML shell, scripts and static files, which is why the active scan found nothing beyond the passive alerts. Real coverage would need the browser-based AJAX spider and an authenticated context; both are left out this week to keep the scan short and are named here so the green result is not over-read. Passive checks are safe to run on every push; active checks send attack payloads, so they run only against a local target and only manually. False positives go into `rules.tsv` with a reason. Scan time is bounded by the plan limits: 2 minutes for the spider, 3 minutes for passive scanning and 10 minutes for active scanning.
 
 ### CI
 
