@@ -113,6 +113,21 @@ services:
       retries: 30
       start_period: 20s
 
+  zap:
+    image: "zaproxy/zap-stable@sha256:fe2488fefce791fb4cb8588a19b0a3b055f50c66fb6fb729e0f91e3a2c9d88d8"
+    profiles: ["security"]
+    cpus: "1.0"
+    mem_limit: "2g"
+    depends_on:
+      juice-shop:
+        condition: service_healthy
+    command: ["zap.sh", "-cmd", "-autorun", "/zap/plan/${ZAP_PROFILE:-baseline}.yaml"]
+    volumes:
+      - ./security/zap:/zap/plan:ro
+      - ./results/${RESULTS_DIR:-zap}:/zap/wrk
+    environment:
+      ZAP_PROFILE: ${ZAP_PROFILE:-baseline}
+
   gatling:
     build:
       context: ./performance

@@ -1,0 +1,5 @@
+# ZAP gate rules. One rule per line: <alert id><TAB><IGNORE|WARN|FAIL><TAB><one-line reason>
+# Default without a rule: High alerts FAIL, Medium/Low/Info alerts WARN.
+# IGNORE needs a reason. A finding in the intentionally vulnerable Juice Shop is never IGNORE; it is WARN so the report shows it.
+# Gate: the CI job is red when at least one FAIL alert is found in the JSON report.
+# Columns: id, action, reason. Real rules are added after measurement.
