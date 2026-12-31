@@ -19,6 +19,18 @@ on:
         description: 'Run the deterministic flaky demo on the chrome JDK 21 leg (one retry)'
         type: boolean
         default: false
+      perf_profile:
+        description: 'Performance profile for the performance job (manual runs only)'
+        type: choice
+        options:
+          - smoke
+          - load
+          - spike
+        default: smoke
+      perf_break:
+        description: 'CI control run: sets the p95 threshold to 1 ms so the performance job must fail'
+        type: boolean
+        default: false
   schedule:
     - cron: '17 3 * * 1'
 
@@ -97,6 +109,39 @@ jobs:
           path: results/scan
           if-no-files-found: ignore
           retention-days: 14
+
+  performance:
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PERF_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.perf_profile || github.event_name == 'schedule' && 'load' || 'smoke' }}
+      PERF_BREAK: ${{ inputs.perf_break && '1' || '0' }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Run the Gatling profile against the local restful-booker
+        run: |
+          set -o pipefail
+          mkdir -p results
+          bash scripts/run-perf.sh 2>&1 | tee results/perf-console.log
+
+      - name: Upload the Gatling report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: gatling-${{ env.PERF_PROFILE }}
+          path: |
+            results/gatling
+            results/perf-console.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Write the performance summary
+        if: always()
+        run: python3 scripts/perf-summary.py results/gatling results/perf-console.log >> "$GITHUB_STEP_SUMMARY"
 
   grid:
     # runs-on: ubuntu-latest
