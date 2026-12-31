@@ -320,7 +320,9 @@ The performance tests are run against a LOCAL restful-booker container running o
 The flow for each virtual user: POST /auth (token), GET /booking, GET /booking/{id}, POST /booking with a CSV feeder of 10 invented bookings, and PUT /booking/{id} with the token cookie. Each check reads the response body, not only the status. The profiles are:
 - **smoke**: 1 user, 1 iteration, runs in CI on every push to main.
 - **load**: Ramp to 20 users over 60 seconds, then hold at 20 users for 120 seconds, runs weekly in CI.
-- **spike**: 5 users, then 50 users at once, then back to 5 users; manual only.
+- **spike**: 5 users for 30 s, then 50 users at once for 60 s, then back to 5 users for 30 s; manual only.
+
+All profiles use Gatling's closed model: the number of concurrent users is fixed, and each user starts its next iteration as soon as the last one ends, without think time. The requests per second below are therefore the maximum this target delivers, not a realistic user load.
 
 ### Thresholds
 The performance thresholds are:
@@ -335,7 +337,7 @@ These thresholds are starting values measured on this machine, not an SLA. They 
 ### Run it
 To run the performance tests locally, use the following command:
 - For Linux/macOS/Git Bash: `PERF_PROFILE=smoke|load|spike scripts/run-perf.sh`
-- For Windows PowerShell: `PERF_PROFILE=smoke|load|spike scripts/run-perf.ps1`
+- For Windows PowerShell: `$env:PERF_PROFILE = 'load'; scripts/run-perf.ps1` (default `smoke`)
 
 The `scripts/run-perf.sh` script starts the target and Gatling services through a Compose profile named `perf`. The script always stops the stack without removing volumes. The target has 1.0 CPU, 512 MB of memory and a healthcheck on /ping. For local debugging only, the service `booker-debug` on the profile `perf-debug` publishes 127.0.0.1:3001.
 
@@ -361,14 +363,14 @@ The control run sets `PERF_BREAK=1`, which sets the p95 threshold to 1 ms. The s
 - CI: see the first run after v1.5.0
 
 ### Trade-offs
-The shared CI runners can provide noisy results due to differences in performance between runs. CI checks the smoke run for correctness and the weekly load run for trends, rather than absolute speed. The target has limited resources (1 CPU, 512 MB), so the numbers describe this setup and not production. Gatling 3.17 prints a deprecation warning for assertions; they still work and are used in this version.
+The shared CI runners can provide noisy results due to differences in performance between runs. CI checks the smoke run for correctness and the weekly load run for trends, rather than absolute speed. The target has limited resources (1 CPU, 512 MB), so the numbers describe this setup and not production. The report module `gatling-charts-highcharts` is under its own licence (free use as delivered, no modification or re-use of its code, including the Highcharts JavaScript). The project uses it unmodified; the HTML report is kept only as a 14-day CI artifact and is not committed or published to Pages. Gatling 3.17 prints a deprecation warning for assertions; they still work and are used in this version.
 
 ## Next
 Week 35: the CTO decides the topic in the week 35 task file.
 
 ## Test targets
 
-- restful-booker by Mark Winteringham (public practice API).
+- restful-booker by Mark Winteringham (public practice API). The performance tests use its Docker image `mwinteringham/restfulbooker` locally, never the public instance.
 - saucedemo.com by Sauce Labs (public practice UI).
 
 Tests only use these sites as intended.
