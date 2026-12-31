@@ -31,6 +31,11 @@ performance/
     SmokeSimulation.java
     LoadSimulation.java
     SpikeSimulation.java
+security/
+  zap/
+    baseline.yaml
+    full.yaml
+    rules.tsv
 scripts/
   allure-report.ps1
   allure-report.sh
@@ -44,6 +49,10 @@ scripts/
   scan-image.ps1
   scan-image.sh
   test-summary.py
+  run-security.ps1
+  run-security.sh
+  zap-gate.py
+  zap-summary.py
 .github/
   dependabot.yml
   workflows/
@@ -365,12 +374,60 @@ The control run sets `PERF_BREAK=1`, which sets the p95 threshold to 1 ms. The s
 ### Trade-offs
 The shared CI runners can provide noisy results due to differences in performance between runs. CI checks the smoke run for correctness and the weekly load run for trends, rather than absolute speed. The target has limited resources (1 CPU, 512 MB), so the numbers describe this setup and not production. The report module `gatling-charts-highcharts` is under its own licence (free use as delivered, no modification or re-use of its code, including the Highcharts JavaScript). The project uses it unmodified; the HTML report is kept only as a 14-day CI artifact and is not committed or published to Pages. Gatling 3.17 prints a deprecation warning for assertions; they still work and are used in this version.
 
+## Security testing (week 35)
+
+Only a local target is scanned. Scanning a host you do not own is not acceptable and can be illegal, so the scripts refuse any other host with exit 2, and no other site is scanned. The target is a local OWASP Juice Shop container, image `bkimminich/juice-shop:20.5.0` pinned by digest, on Compose profile `security`, with 1.0 CPU, 1 GB memory, a healthcheck and no host port. The debug service `juice-shop-debug` on profile `security-debug` publishes `127.0.0.1:3000`. Juice Shop is an intentionally vulnerable training app under the MIT licence, according to the image label.
+
+### What runs
+
+- DAST uses OWASP ZAP 2.17.1 (`zaproxy/zap-stable`, pinned by digest) with the Automation Framework plans `security/zap/baseline.yaml` and `security/zap/full.yaml`.
+- **baseline:** spider for up to 2 minutes, passive scan for up to 3 minutes, and traditional HTML and JSON reports.
+- **full:** the same checks plus an active scan limited to 10 minutes total and 2 minutes per rule.
+- `scripts/run-security.sh` and `scripts/run-security.ps1` run the scans with `ZAP_PROFILE` set to `baseline` or `full` and `ZAP_BREAK` set to `0` or `1`. `scripts/zap-gate.py` applies the gate, and `scripts/zap-summary.py` writes the Markdown table for the job summary.
+
+### Gate
+
+`security/zap/rules.tsv` decides the result. By default, High alerts FAIL, while Medium, Low and Informational alerts WARN. A rule can instead say IGNORE, WARN or FAIL; IGNORE requires a one-line reason. The job is red when at least one FAIL is found.
+
+Juice Shop is intentionally vulnerable, so its alerts are WARN rather than IGNORE, and the baseline is green with warnings. The gate is about NEW High alerts in a real application.
+
+Control run: `ZAP_BREAK=1` switches alert 10038 to FAIL. The measured result was gate FAIL with exit 1 in both the bash and PowerShell scripts.
+
+### Trivy repo scan
+
+Trivy 0.77.0, using an image pinned by digest, runs `fs --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed`. It scanned `pom.xml` and `performance/pom.xml` and found 0 vulnerabilities in the repo.
+
+The controls used a scratch copy and were not committed. A fake AWS-format access key was found as CRITICAL under the AWS rule. A `pom.xml` with `log4j-core` 2.14.1 gave CVE-2021-44228 (CRITICAL), CVE-2021-45046 (CRITICAL) and CVE-2021-45105 (HIGH). Both controls exited 1.
+
+### Measured results
+
+- Baseline spider: 19 seconds and 133 URLs found.
+- Full active scan: 2 minutes 15 seconds, with no alerts beyond the passive ones.
+- Run times including container start: baseline 99 s and 86 s; full 291 s.
+- Every run had 3 alerts in total: baseline twice, full once and the control run.
+  - Medium: 10038 Content Security Policy (CSP) Header Not Set.
+  - Medium: 10098 Cross-Domain Misconfiguration.
+  - Informational: 10109 Modern Web Application.
+- There were no High and no Low alerts.
+- The only host contacted in the reports was `juice-shop:3000`.
+
+### Trade-offs
+
+DAST finds runtime problems only on pages the spider reaches, and an unauthenticated scan does not see logged-in pages. Passive checks are safe to run on every push; active checks send attack payloads, so they run only against a local target and only manually. False positives go into `rules.tsv` with a reason. Scan time is bounded by the plan limits: 2 minutes for the spider, 3 minutes for passive scanning and 10 minutes for active scanning.
+
+### CI
+
+The `security` job in `.github/workflows/docker-tests.yml` runs on push to main, on the weekly schedule (always baseline) and on manual runs with the `zap_profile` and `zap_break` inputs. The artifact is `zap-<profile>`, containing HTML and JSON reports for 14 days.
+
+CI: see the first run after v1.6.0
+
 ## Next
-Week 35: the CTO decides the topic in the week 35 task file.
+Week 36: Testcontainers.
 
 ## Test targets
 
 - restful-booker by Mark Winteringham (public practice API). The performance tests use its Docker image `mwinteringham/restfulbooker` locally, never the public instance.
 - saucedemo.com by Sauce Labs (public practice UI).
+- OWASP Juice Shop (intentionally vulnerable training app). The security tests use its Docker image `bkimminich/juice-shop` on the local Compose network only, never a public instance.
 
 Tests only use these sites as intended.
