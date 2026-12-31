@@ -26,7 +26,11 @@ fi
 
 ZAP_BREAK_ID="${ZAP_BREAK_ID:-10038}"
 
-# Step 3: Target guard
+# Step 3: Target guard (like run-security.ps1: no URL at all is refused too)
+if ! grep -qhoE 'http[s]?://[^[:space:]]+' security/zap/*.yaml; then
+  echo "No target URL found in security/zap/*.yaml" >&2
+  exit 2
+fi
 if grep -hoE 'http[s]?://[^[:space:]]+' security/zap/*.yaml | grep -vE '^https?://juice-shop:3000(/|\.\*)?$'; then
   echo "refusing: target is not juice-shop" >&2
   exit 2
