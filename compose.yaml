@@ -85,6 +85,38 @@ services:
       retries: 30
       start_period: 5s
 
+  gatling:
+    build:
+      context: ./performance
+      args:
+        BASE_IMAGE: maven:3.10.3-eclipse-temurin-21@sha256:f730a52ec8fe6a7d1de467e7e06f5dc002691ef6c631ef6b7fb166f56b6e1ba2
+    profiles: ["perf"]
+    user: "1001:1001"
+    working_dir: /app
+    depends_on:
+      booker:
+        condition: service_healthy
+    environment:
+      PERF_BASE_URL: ${PERF_BASE_URL:-http://booker:3001}
+      PERF_USER: ${PERF_USER:-admin}
+      PERF_PASSWORD: ${PERF_PASSWORD:-password123}
+      PERF_SIMULATION: ${PERF_SIMULATION:-com.servet.perf.SmokeSimulation}
+      PERF_P95_MS: ${PERF_P95_MS:-}
+    command:
+      - "mvn"
+      - "-B"
+      - "-Dmaven.repo.local=/home/tester/.m2/repository"
+      - "-f"
+      - "/app/performance/pom.xml"
+      - "gatling:test"
+      - "-Dgatling.simulationClass=${PERF_SIMULATION:-com.servet.perf.SmokeSimulation}"
+    volumes:
+      - dta-perf-m2:/home/tester/.m2
+      - ./performance:/app/performance
+      - ./results/gatling:/app/performance/target/gatling
+
 volumes:
   dta-m2:
     name: dta-m2
+  dta-perf-m2:
+    name: dta-perf-m2

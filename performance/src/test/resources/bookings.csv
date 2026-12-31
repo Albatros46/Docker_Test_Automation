@@ -1,0 +1,11 @@
+firstname,lastname,totalprice,depositpaid,checkin,checkout,additionalneeds
+Alice,Johnson,250,false,2027-04-15,2027-04-22,Breakfast
+Bob,Smith,180,true,2027-04-20,2027-04-24,Dinner
+Charlie,Brown,320,false,2027-04-25,2027-05-03,Parking
+David,Miller,150,true,2027-04-30,2027-05-06,Airport transfer
+Eve,Williams,280,false,2027-05-01,2027-05-10,Late checkout
+Frank,Moore,340,true,2027-05-15,2027-05-20,Breakfast
+Grace,Davis,190,false,2027-05-22,2027-05-28,Dinner
+Henry,Martinez,260,true,2027-05-25,2027-06-02,Parking
+Ivy,Anderson,310,false,2027-06-05,2027-06-12,Airport transfer
+Jack,Thomas,270,true,2027-06-15,2027-06-24,Late checkout
