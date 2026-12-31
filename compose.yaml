@@ -59,6 +59,32 @@ services:
       - ./results/${RESULTS_DIR:-${BROWSER:-chrome}}:/app/target/surefire-reports
       - ./results/allure-${RESULTS_DIR:-${BROWSER:-chrome}}:/app/target/allure-results
 
+  booker:
+    image: mwinteringham/restfulbooker@sha256:a87ae093264caf64cad2557256921cbdb1fec466d6356b5e140e3f060b904f04
+    profiles: ["perf"]
+    cpus: "1.0"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:3001/ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  booker-debug:
+    image: mwinteringham/restfulbooker@sha256:a87ae093264caf64cad2557256921cbdb1fec466d6356b5e140e3f060b904f04
+    profiles: ["perf-debug"]
+    cpus: "1.0"
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:3001:3001"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:3001/ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
 volumes:
   dta-m2:
     name: dta-m2
