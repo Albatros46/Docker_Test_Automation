@@ -27,7 +27,7 @@ fi
 ZAP_BREAK_ID="${ZAP_BREAK_ID:-10038}"
 
 # Step 3: Target guard
-if grep -hoE 'http[s]?://[^[:space:]]+' security/zap/*.yaml | grep -v 'juice-shop'; then
+if grep -hoE 'http[s]?://[^[:space:]]+' security/zap/*.yaml | grep -vE '^https?://juice-shop:3000(/|\.\*)?$'; then
   echo "refusing: target is not juice-shop" >&2
   exit 2
 fi

@@ -33,7 +33,7 @@ if ($urls.Matches.Count -eq 0) {
 }
 
 foreach ($url in $urls.Matches) {
-    if ($url.Value -notlike '*juice-shop*') {
+    if ($url.Value -notmatch '^https?://juice-shop:3000(/|\.\*)?$') {
         [Console]::Error.WriteLine("refusing: target is not juice-shop")
         exit 2
     }
