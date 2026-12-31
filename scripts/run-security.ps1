@@ -12,7 +12,7 @@ if ([string]::IsNullOrEmpty($ZAP_BREAK)) {
 }
 $ZAP_BREAK_ID = $env:ZAP_BREAK_ID
 if ([string]::IsNullOrEmpty($ZAP_BREAK_ID)) {
-    $ZAP_BREAK_ID = 10021
+    $ZAP_BREAK_ID = 10038
 }
 
 if ($ZAP_PROFILE -notin @('baseline', 'full')) {
@@ -80,7 +80,7 @@ if ($trivyRc -eq 0) {
     Write-Output "[trivy] FAIL (exit $trivyRc)"
 }
 
-if ($zapRc -ne 0 -or $trivyRc -ne 0) {
+if ($zapRc -ne 0 -or $gateRc -ne 0 -or $trivyRc -ne 0) {
     exit 1
 } else {
     exit 0

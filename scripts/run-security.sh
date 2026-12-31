@@ -24,7 +24,7 @@ if [[ "$ZAP_BREAK" != "0" && "$ZAP_BREAK" != "1" ]]; then
   exit 2
 fi
 
-ZAP_BREAK_ID="${ZAP_BREAK_ID:-10021}"
+ZAP_BREAK_ID="${ZAP_BREAK_ID:-10038}"
 
 # Step 3: Target guard
 if grep -hoE 'http[s]?://[^[:space:]]+' security/zap/*.yaml | grep -v 'juice-shop'; then
@@ -79,7 +79,7 @@ else
 fi
 
 # Step 11: Exit with appropriate status
-if [[ "$zap_rc" -ne 0 || "$trivy_rc" -ne 0 ]]; then
+if [[ "$zap_rc" -ne 0 || "$gate_rc" -ne 0 || "$trivy_rc" -ne 0 ]]; then
   exit 1
 else
   exit 0
