@@ -51,7 +51,7 @@ trap cleanup EXIT
 docker compose --profile perf up -d --wait booker
 
 set +e
-docker compose --profile perf run --rm gatling
+docker compose --profile perf run --rm --build gatling
 rc=$?
 set -e
 

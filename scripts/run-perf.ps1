@@ -58,7 +58,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
         $upFailed = $true
     } else {
-        docker compose --profile perf run --rm gatling
+        docker compose --profile perf run --rm --build gatling
         $rc = $LASTEXITCODE
     }
 } finally {

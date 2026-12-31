@@ -112,7 +112,8 @@ services:
       - "-Dgatling.simulationClass=${PERF_SIMULATION:-com.servet.perf.SmokeSimulation}"
     volumes:
       - dta-perf-m2:/home/tester/.m2
-      - ./performance:/app/performance
+      - ./performance/pom.xml:/app/performance/pom.xml:ro
+      - ./performance/src:/app/performance/src:ro
       - ./results/gatling:/app/performance/target/gatling
 
 volumes:
