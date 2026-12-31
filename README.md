@@ -360,7 +360,7 @@ The control run sets `PERF_BREAK=1`, which sets the p95 threshold to 1 ms. The s
 - The weekly schedule runs load.
 - Manual runs take the inputs `perf_profile` (smoke, load, spike) and `perf_break` (control run, p95 threshold 1 ms, the job must fail). The job uploads the Gatling report as artifact `gatling-<profile>` and writes the table and assertions into the job summary with `scripts/perf-summary.py`.
 - Gatling 3.17 writes no `stats.json`, so the summary reads the statistics table of the report's `index.html`.
-- CI: see the first run after v1.5.0
+- CI, first runs after v1.5.0: push run 9 of 9 jobs green in 3 min 20 s (performance job, smoke, 58 s). Manual `perf_profile=load`: 130,925 requests, 0 % errors, p95 106 ms, p99 183 ms on the GitHub runner (faster than the local machine - another reason not to compare absolute numbers across machines). Manual `perf_break=true`: only the performance job red with `[KO] all requests: p95 response time < 1 ms (actual 12 ms)`.
 
 ### Trade-offs
 The shared CI runners can provide noisy results due to differences in performance between runs. CI checks the smoke run for correctness and the weekly load run for trends, rather than absolute speed. The target has limited resources (1 CPU, 512 MB), so the numbers describe this setup and not production. The report module `gatling-charts-highcharts` is under its own licence (free use as delivered, no modification or re-use of its code, including the Highcharts JavaScript). The project uses it unmodified; the HTML report is kept only as a 14-day CI artifact and is not committed or published to Pages. Gatling 3.17 prints a deprecation warning for assertions; they still work and are used in this version.
