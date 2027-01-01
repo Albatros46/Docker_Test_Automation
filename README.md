@@ -53,6 +53,18 @@ scripts/
   run-security.sh
   zap-gate.py
   zap-summary.py
+  run-k8s.ps1
+  run-k8s.sh
+  k8s-down.ps1
+  k8s-down.sh
+k8s/
+  toolbox.Dockerfile
+  kind-config.yaml
+  namespace.yaml
+  grid-values.yaml
+  data-pvc.yaml
+  results-reader.yaml
+  tests-job.yaml
 .github/
   dependabot.yml
   workflows/
@@ -421,8 +433,62 @@ The `security` job in `.github/workflows/docker-tests.yml` runs on push to main,
 
 CI, first runs after v1.6.0: push run 10 of 10 jobs green in 3 min 25 s, security job 92 s. Manual `zap_profile=full`: green, security job 230 s (spider 133 URLs in 18 s, active scan 1 min 16 s, the same 3 alerts). Manual `zap_break=true`: only the security job red with `FAIL Content Security Policy (CSP) Header Not Set 10038`.
 
+## Kubernetes (week 39)
+
+### Overview
+This section outlines the configuration and operation of a Java/Selenium test project using Kubernetes. The project uses a local kind cluster, a Helm release, Kubernetes Jobs, and a PersistentVolumeClaim (PVC) for results storage. A toolbox container is used to run `kubectl`, `helm`, and `kind` on a Windows machine due to restricted policies.
+
+### Kubernetes Cluster
+- **Cluster**: `dta` (one control-plane node)
+- **Namespace**: `dta` with Pod Security label `pod-security.kubernetes.io/enforce: baseline`, ResourceQuota, and LimitRange.
+- **Resource Management**: Uses a PersistentVolumeClaim for persistent storage and a ClusterIP Service for the Selenium Grid hub.
+
+### Test Execution
+- **Jobs**: Three Jobs (`ui-chrome`, `ui-firefox`, `api`) each run a different suite of tests.
+- **Job Configuration**: Jobs are used instead of Deployments because each test run has an end (`backoffLimit: 0`, `activeDeadlineSeconds: 1200`, `ttlSecondsAfterFinished: 86400`).
+- **Security Settings**: Each Job runs as non-root with specific user and group IDs, no privilege escalation, and all capabilities dropped.
+
+### Results Management
+- **PersistentVolumeClaim (PVC)**: Used to store test results and Maven cache across runs.
+
+### Why a PVC and not hostPath
+The first plan mounted the results and the Maven cache from the node with hostPath. The namespace `dta` enforces Pod Security `baseline`, and `baseline` forbids hostPath volumes, so the Jobs would not run. A server-side dry run with hostPath produced a PodSecurity warning. The decision: one PersistentVolumeClaim `dta-data` (RWO, 5 Gi). The subPath `m2` holds the Maven cache, and one folder per suite holds the Surefire and Allure results. The results leave the cluster with the reader pod `dta-results-reader`, which mounts the same PVC, and `kubectl cp`. The Pod Security label stays `baseline`; it was not relaxed.
+
+### Why a toolbox container
+On the owner's Windows machine the Windows Application Control policy blocks `kubectl.exe` and `helm.exe` in `E:\tools\k8s`. The policy is not changed or worked around. Instead `kind`, `kubectl` and `helm` run as Linux binaries in `k8s/toolbox.Dockerfile`: a digest-pinned Debian base, the Docker CLI copied from a digest-pinned docker image, and each binary downloaded at build time and checked with `sha256sum -c` (the build fails on a mismatch). Versions: kind v0.33.0, kubectl v1.37.4, Helm v4.3.3. The toolbox runs as root because the Docker socket is root-owned on Docker Desktop; that is root-equivalent on the host Docker and is for local use only. The Windows binaries in `E:\tools\k8s` are not used any more and were not deleted.
+
+### Scripts
+- `scripts/run-k8s.ps1` and `scripts/run-k8s.sh`: create the cluster if missing, build and load the test image and the toolbox image into kind, install the Grid chart (checksum-checked download, `helm upgrade --install --wait`), wait for the Grid with a probe pod, run the three Jobs, copy the results and print a summary. The exit code is non-zero if a suite fails.
+- `scripts/k8s-down.ps1` and `scripts/k8s-down.sh`: delete the cluster; the results folder stays.
+
+### Measured numbers and control runs
+- Cold start, cluster deleted first: 483 s in total. Cluster ready after about 17 s. Loading the test image into kind about 50 s, loading the toolbox image about 56 s. Helm install 179 s (image pulls). Grid probe 4 s. The three suites one after another 169 s: ui-chrome 58 s, ui-firefox 61 s, api 42 s.
+- Warm run, cluster and images present: 268 s in total. Loading the toolbox image 43 s, Helm 3 s, probe 3 s, suites 157 s (chrome about 50 s, firefox about 62 s, api about 45 s).
+- Test counts: ui-chrome 2 tests, ui-firefox 2 tests, api 2 tests, 0 failures, 0 errors. The same counts as `scripts/run-grid.ps1`.
+- Control (a): the Firefox node pod was deleted during its Job; Kubernetes started a new Firefox pod and the Job still completed, 2 of 2 tests passing, 63 s.
+- Control (b): a wrong image tag leaves the pod in `ErrImageNeverPull`; the script marks the suite FAIL after 90 s.
+- Control (c): Firefox scaled to 0; the Firefox Job failed after about 4 minutes with test failures and the script exits non-zero. Firefox was scaled back to 1 afterwards.
+
+### Trade-offs
+- Limited to One Node: kind is not suitable for production Kubernetes.
+- No Autoscaling: KEDA (Kubernetes Event-Driven Autoscaling) is the next step.
+- Increased Complexity: More moving parts compared to Docker Compose.
+- Toolbox image load: about 40 s on a warm run. The probe only needs Python, so a later version can use the test image when it is already on the node and skip this load.
+- Cold Start Dependency: Cold runs depend on internet image pulls.
+
+### How to Run
+- **Windows**: `powershell -ExecutionPolicy Bypass -File scripts/run-k8s.ps1`
+- **Linux/CI**: `bash scripts/run-k8s.sh`
+
+### Clean Up
+- `powershell -ExecutionPolicy Bypass -File scripts/k8s-down.ps1`
+
+### CI
+CI: see the first run after v1.7.0
+
 ## Next
-Week 36: Testcontainers.
+Week 40: SonarQube, JaCoCo and one quality gate.
+
 
 ## Test targets
 
