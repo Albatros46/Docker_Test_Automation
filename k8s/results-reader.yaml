@@ -1,0 +1,42 @@
+# Helper pod that mounts dta-data so scripts can kubectl cp results out. Sleeps; deleted by run-k8s.sh.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dta-results-reader
+  namespace: dta
+  labels:
+    app: dta-results-reader
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
+    runAsGroup: 1001
+    fsGroup: 1001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: reader
+    image: docker-test-automation:local
+    imagePullPolicy: Never
+    command: ["sleep", "3600"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+        - "ALL"
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "64Mi"
+      limits:
+        cpu: "200m"
+        memory: "128Mi"
+    volumeMounts:
+    - name: data
+      mountPath: /data
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: dta-data

@@ -1,0 +1,14 @@
+# Maven cache and test results of the Jobs. A PVC instead of hostPath: namespace dta enforces Pod Security baseline, which forbids hostPath volumes.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dta-data
+  namespace: dta
+  labels:
+    app: dta-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
