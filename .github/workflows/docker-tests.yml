@@ -250,3 +250,53 @@ jobs:
       - name: Write the job summary
         if: always()
         run: 'echo "Allure report: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"'
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: ${{ github.event_name != 'pull_request' }}
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Build the toolbox image
+        run: docker build -f k8s/toolbox.Dockerfile -t dta-toolbox:local k8s
+
+      - name: Create the Docker network kind
+        run: docker network inspect kind >/dev/null 2>&1 || docker network create kind
+
+      - name: Run the Kubernetes tests
+        run: docker run --rm --network kind -v /var/run/docker.sock:/var/run/docker.sock -v "$GITHUB_WORKSPACE:/work" -e HOST_REPO_PATH="$GITHUB_WORKSPACE" -w /work dta-toolbox:local bash scripts/run-k8s.sh
+
+      - name: Show the cluster state on failure
+        if: failure()
+        run: docker run --rm --network kind -v /var/run/docker.sock:/var/run/docker.sock dta-toolbox:local bash -c 'kind get kubeconfig --internal --name dta > /root/.kube/config && kubectl -n dta get pods -o wide && kubectl -n dta describe pods'
+
+      - name: Write the job summary
+        if: always()
+        run: |
+          set -u
+          for suite in ui-chrome ui-firefox api; do
+            if [ -d "results/k8s/$suite/surefire" ]; then
+              echo "### $suite" >> "$GITHUB_STEP_SUMMARY"
+              python3 scripts/test-summary.py results/k8s/$suite/surefire >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+      - name: Delete the kind cluster
+        if: always()
+        run: docker run --rm --network kind -v /var/run/docker.sock:/var/run/docker.sock -v "$GITHUB_WORKSPACE:/work" dta-toolbox:local bash scripts/k8s-down.sh
+
+      - name: Upload the Kubernetes results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: k8s-results
+          path: results/k8s
+          if-no-files-found: ignore
+          retention-days: 14
