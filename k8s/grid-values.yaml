@@ -8,6 +8,12 @@ hub:
   serviceType: ClusterIP
 chromeNode:
   enabled: true
+  # The tests do not use VNC: no VNC or noVNC server runs on the nodes, so the chart's default VNC password has no listener.
+  extraEnvironmentVariables:
+    - name: SE_START_VNC
+      value: "false"
+    - name: SE_START_NO_VNC
+      value: "false"
   replicas: 1
   imageName: node-chrome
   imageTag: "4.52.0@sha256:faf10f796364a535fdb4e5aa5101c9300482788ccc0935258fc76f92f21b4196"
@@ -22,6 +28,12 @@ chromeNode:
       cpu: "1"
 firefoxNode:
   enabled: true
+  # The tests do not use VNC: no VNC or noVNC server runs on the nodes, so the chart's default VNC password has no listener.
+  extraEnvironmentVariables:
+    - name: SE_START_VNC
+      value: "false"
+    - name: SE_START_NO_VNC
+      value: "false"
   replicas: 1
   imageName: node-firefox
   imageTag: "4.52.0@sha256:78ff2af4e0a66bb253d7a49c365937b50dae3a4211534d3fa4db6d66e19b6f22"

@@ -475,7 +475,7 @@ On the owner's Windows machine the Windows Application Control policy blocks `ku
 - Increased Complexity: More moving parts compared to Docker Compose.
 - Toolbox image load: about 40 s on a warm run. The probe only needs Python, so a later version can use the test image when it is already on the node and skip this load.
 - Cold Start Dependency: Cold runs depend on internet image pulls.
-- Accepted risk, VNC: the chart's browser nodes use the chart's default VNC password (`SE_VNC_PASSWORD`, stored in the chart Secret `dta-selenium-secrets`). No Service exposes the nodes, so the password is reachable only inside the cluster. Accepted for this local setup; set a real value before any shared use.
+- VNC is switched off on both browser nodes (`SE_START_VNC=false`, `SE_START_NO_VNC=false` in `k8s/grid-values.yaml`): the tests do not need it, so the chart's default VNC password (`SE_VNC_PASSWORD` in the chart Secret) has no listener. Whoever turns VNC on for debugging must set a real password first.
 
 ### How to Run
 - **Windows**: `powershell -ExecutionPolicy Bypass -File scripts/run-k8s.ps1`
