@@ -1,0 +1,42 @@
+# Values for selenium-grid 0.63.0 (appVersion 4.52.0). Same images as compose.yaml.
+global:
+  seleniumGrid:
+    imageRegistry: selenium
+hub:
+  imageName: hub
+  imageTag: "4.52.0@sha256:454867753dae49cdaeaccc398bc648e9817ba29178b459cf004bd84fb60d6e93"
+  serviceType: ClusterIP
+chromeNode:
+  enabled: true
+  replicas: 1
+  imageName: node-chrome
+  imageTag: "4.52.0@sha256:faf10f796364a535fdb4e5aa5101c9300482788ccc0935258fc76f92f21b4196"
+  nodeMaxSessions: 2
+  dshmVolumeSizeLimit: "2Gi"
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "1"
+    limits:
+      memory: "2Gi"
+      cpu: "1"
+firefoxNode:
+  enabled: true
+  replicas: 1
+  imageName: node-firefox
+  imageTag: "4.52.0@sha256:78ff2af4e0a66bb253d7a49c365937b50dae3a4211534d3fa4db6d66e19b6f22"
+  nodeMaxSessions: 2
+  dshmVolumeSizeLimit: "2Gi"
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "1"
+    limits:
+      memory: "2Gi"
+      cpu: "1"
+edgeNode:
+  enabled: false
+ingress:
+  enabled: false
+autoscaling:
+  enabled: false
