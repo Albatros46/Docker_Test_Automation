@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dta
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+
+---
+
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: dta-quota
+  namespace: dta
+spec:
+  hard:
+    requests.cpu: "6"
+    requests.memory: 10Gi
+    limits.cpu: "8"
+    limits.memory: 12Gi
+    pods: "30"
+    count/jobs.batch: "10"
+
+---
+
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: dta-defaults
+  namespace: dta
+spec:
+  limits:
+  - type: Container
+    defaultRequest:
+      cpu: "100m"
+      memory: 128Mi
+    default:
+      cpu: "1"
+      memory: 1Gi
+    max:
+      cpu: "4"
+      memory: 4Gi
