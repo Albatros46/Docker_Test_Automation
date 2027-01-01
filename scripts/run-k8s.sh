@@ -41,11 +41,11 @@ echo "== 3/8 Grid chart"
 if [ ! -f "$GRID_CHART_TGZ" ]; then
     mkdir -p $(dirname "$GRID_CHART_TGZ")
     curl -fsSL "$CHART_URL" -o "$GRID_CHART_TGZ"
-    echo "$CHART_SHA256  $GRID_CHART_TGZ" | sha256sum -c -
-    if [ $? -ne 0 ]; then
-        rm "$GRID_CHART_TGZ"
-        exit 1
-    fi
+fi
+# Checked on every run, also when the archive was already there
+if ! echo "$CHART_SHA256  $GRID_CHART_TGZ" | sha256sum -c -; then
+    rm -f "$GRID_CHART_TGZ"
+    exit 1
 fi
 helm upgrade --install dta "$GRID_CHART_TGZ" --namespace dta -f k8s/grid-values.yaml --wait --timeout 10m
 
