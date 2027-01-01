@@ -490,7 +490,7 @@ docker run --rm --network kind -v /var/run/docker.sock:/var/run/docker.sock -v "
 - `powershell -ExecutionPolicy Bypass -File scripts/k8s-down.ps1`
 
 ### CI
-CI: see the first run after v1.7.0
+CI, first run after v1.7.0: 11 of 11 jobs green; the `kubernetes` job took 311 s on a fresh runner (cluster, Grid install and the three Jobs), the suites themselves 76 s (ui-chrome 26 s, ui-firefox 26 s, api 23 s), 2 tests each, as in the compose Grid.
 
 ## Next
 Week 40: SonarQube, JaCoCo and one quality gate.
